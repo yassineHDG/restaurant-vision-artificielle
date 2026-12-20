@@ -191,3 +191,17 @@ nettoyer. L’alerte passe en retard. Remontez le seuil pour retrouver l’état
 démo sont conservés en mémoire pour la durée du serveur. La base SQLite
 temporaire peut être supprimée en relançant le scénario. La calibration
 des zones et l’export sont accessibles depuis l’application vidéo.
+
+### Vérification avant intégration
+
+Depuis un clone propre de la branche de la PR, la commande ci-dessus a démarré
+le serveur sur `127.0.0.1:8000`. Le parcours Chromium a confirmé les résultats
+du tableau, dont le retour à 0 s après la remise en service de T-01.
+
+Les deux suites suivantes existent déjà sur `main`. Pour les rejouer sous Linux
+ou macOS avec les dépendances légères :
+
+```bash
+PYTHONPATH=src uv run --no-project --with pytest --with pydantic-settings \
+  python -m pytest -q tests/test_operations.py tests/test_simulation.py
+```
