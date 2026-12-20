@@ -162,3 +162,46 @@ They cover event validation, seed reproducibility, table capacity/reuse, cleanin
 resources, queue ordering and abandonment, service alerts, incomplete labels,
 arrival interval boundaries, chronological groups, checksums, and refusing to
 overwrite a dataset. The upstream video tests still need the video dependencies.
+
+## Démo interactive du dashboard sans GPU
+
+Depuis la racine du dépôt, lancez l’application de démo avec Python 3.12 :
+
+```bash
+uv run --no-project --python 3.12 --with fastapi --with uvicorn --with pydantic-settings \
+  uvicorn dashboard_demo:app --app-dir src
+```
+
+Ouvrez [le dashboard local](http://127.0.0.1:8000). **Étape suivante** avance
+d’une observation et **Recommencer** remet la salle et son historique à zéro.
+Le scénario partagé est dans [config/dashboard_demo.json](config/dashboard_demo.json).
+
+| Étape | Résultat attendu avec les seuils de démo par défaut |
+| --- | --- |
+| Salle occupée | T-01 et T-02 occupées, 6 clients assis |
+| Un groupe arrive | 2 personnes, 1 groupe, 5 min d’attente estimée |
+| Un passant traverse | Toujours 2 personnes et 1 groupe |
+| T-01 se vide | Alerte de nettoyage, T-01 à nettoyer, estimation à 15 min (T-02 devient la prochaine table utilisable selon l’estimateur) |
+| Caméra d’entrée interrompue | État « Flux interrompu », derniers compteurs encore visibles |
+| Action **Marquer prête** sur T-01 | État « Prête », alerte résolue et estimation à 0 s |
+
+Pour tester le seuil de nettoyage, réglez-le à 0 s alors que T-01 est à
+nettoyer. L’alerte passe en retard. Remontez le seuil pour retrouver l’état
+« À nettoyer ». Le plein écran utilise une image fixe. Les réglages de
+démo sont conservés en mémoire pour la durée du serveur. La base SQLite
+temporaire peut être supprimée en relançant le scénario. La calibration
+des zones et l’export sont accessibles depuis l’application vidéo.
+
+### Vérification avant intégration
+
+Depuis un clone propre de la branche de la PR, la commande ci-dessus a démarré
+le serveur sur `127.0.0.1:8000`. Le parcours Chromium a confirmé les résultats
+du tableau, dont le retour à 0 s après la remise en service de T-01.
+
+Les deux suites suivantes existent déjà sur `main`. Pour les rejouer sous Linux
+ou macOS avec les dépendances légères :
+
+```bash
+PYTHONPATH=src uv run --no-project --with pytest --with pydantic-settings \
+  python -m pytest -q tests/test_operations.py tests/test_simulation.py
+```
