@@ -1,0 +1,18 @@
+{
+  "tables": [
+    {"id": "T-01", "capacity": 4, "guests": 4, "occupied_since": 0},
+    {"id": "T-02", "capacity": 4, "guests": 2, "occupied_since": 600}
+  ],
+  "arrival_seconds": 2398,
+  "group": [
+    {"track_id": 1, "group_id": 1, "role": "customer", "queue_state": "confirmed"},
+    {"track_id": 2, "group_id": 1, "role": "customer", "queue_state": "confirmed"}
+  ],
+  "steps": [
+    {"label": "Salle occupée", "seconds": 2390},
+    {"label": "Un groupe de deux attend", "seconds": 2400},
+    {"label": "Un passant traverse l’entrée", "seconds": 2410, "passer": 3},
+    {"label": "Les clients quittent T-01", "seconds": 2420, "departure": "T-01"},
+    {"label": "La caméra d’entrée se déconnecte", "seconds": 2430, "disconnect": "entrance"}
+  ]
+}

@@ -1,6 +1,7 @@
 "use strict";
 
 (function () {
+  const demo = document.body.dataset.demo === "true";
   const RECONNECT_MS = 3000;
   const STATUS_MS = 1000;
   const HISTORY_MS = 10000;
@@ -25,6 +26,10 @@
   let lastStatus = {tables: [], cameras: {}};
   let operationsSnapshot = {tables: {}, alerts: [], cameras: {}};
   let historySnapshot = null;
+  let statusPending = false;
+  let tableRenderKey = "";
+  let alertsRenderKey = "";
+  let settingsRequest = 0;
 
   function setText(id, value) {
     const node = document.getElementById(id);
@@ -54,26 +59,33 @@
   }
 
   function setFullscreenState(active) {
+    fullscreenButton.setAttribute("aria-pressed", String(active));
     fullscreenButton.classList.toggle("is-active", active);
     fullscreenButton.setAttribute("aria-label", active ? "Quitter le plein écran" : "Afficher la vidéo en plein écran");
-    fullscreenButton.lastElementChild.textContent = active ? "Quitter" : "Plein écran HD";
+    fullscreenButton.lastElementChild.textContent = active ? "Quitter le plein écran" : "Plein écran";
   }
 
   function enableFullscreenFallback() {
     videoFrame.classList.add("is-fullscreen-fallback");
     document.body.classList.add("has-video-fullscreen");
     setFullscreenState(true);
+    fullscreenButton.focus();
   }
 
   function disableFullscreenFallback() {
     videoFrame.classList.remove("is-fullscreen-fallback");
     document.body.classList.remove("has-video-fullscreen");
     setFullscreenState(false);
+    fullscreenButton.focus();
   }
 
   async function toggleVideoFullscreen() {
     if (videoFrame.classList.contains("is-fullscreen-fallback")) return disableFullscreenFallback();
-    if (document.fullscreenElement === videoFrame) return document.exitFullscreen();
+    if (document.fullscreenElement === videoFrame) {
+      await document.exitFullscreen();
+      fullscreenButton.focus();
+      return;
+    }
     if (videoFrame.requestFullscreen) {
       try { await videoFrame.requestFullscreen(); } catch (_error) { enableFullscreenFallback(); }
     } else enableFullscreenFallback();
@@ -83,6 +95,7 @@
 
   async function runTableAction(tableId, action, button) {
     button.disabled = true;
+    setText("table-message", "");
     try {
       const response = await fetch(`/api/tables/${encodeURIComponent(tableId)}/actions/${action}`, {method: "POST"});
       const payload = await response.json();
@@ -90,11 +103,14 @@
       await pollOperations();
     } catch (error) {
       button.disabled = false;
-      button.title = error.message;
+      setText("table-message", error.message);
     }
   }
 
   function renderTables(tables) {
+    const key = JSON.stringify(tables.map(table => [table, operationsSnapshot.tables?.[table.id]]));
+    if (key === tableRenderKey) return;
+    tableRenderKey = key;
     tableList.replaceChildren();
     if (!tables.length) {
       const empty = document.createElement("p");
@@ -157,11 +173,14 @@
     setText("source-label", data.source || "Source vidéo");
     setText("table-count-badge", `${data.total_tables} table${data.total_tables > 1 ? "s" : ""}`);
     setText("video-time", formatDuration(data.video_time_seconds));
-    renderTables(data.tables || []);
+
     const gpu = data.gpu || {};
     setText("gpu-label", gpu.name ? `${gpu.name} · ${gpu.memory_reserved_mib || 0} MiB` : "GPU non détecté");
     entranceActive = Boolean(data.cameras && data.cameras.entrance && data.cameras.entrance.active);
-    if (entranceActive && !entranceConnected) {
+    if (demo) {
+      entrancePlaceholder.textContent = data.cameras.entrance.state === "stale"
+        ? "Caméra d’entrée interrompue (simulation)" : "Observations d’entrée simulées";
+    } else if (entranceActive && !entranceConnected) {
       entranceConnected = true;
       entrancePlaceholder.hidden = true;
       connectEntranceStream();
@@ -170,7 +189,7 @@
       setText("queue-badge", "Non configurée");
     }
     const labels = {starting: "Initialisation", warming_up: "Préparation GPU", running: "Analyse en direct", completed: "Vidéo terminée", stopped: "Traitement arrêté", reconnecting: "Reconnexion caméra", stale: "Flux interrompu", error: "Erreur du modèle", idle: "En attente"};
-    processingBadge.textContent = labels[data.state] || data.state;
+    processingBadge.textContent = demo ? "Simulation" : (labels[data.state] || data.state);
     processingBadge.classList.toggle("is-error", data.state === "error");
     if (["completed", "stopped"].includes(data.state)) {
       overlay.hidden = true;
@@ -196,7 +215,7 @@
     setText("queue-confirmed", confirmed);
     setText("queue-uncertain", uncertain);
     setText("queue-staff", data.staff_visible || 0);
-    setText("queue-badge", data.calibration_required ? "À calibrer" : (data.state === "running" ? "Analyse en direct" : "En attente"));
+    setText("queue-badge", data.calibration_required ? "À calibrer" : (data.state === "stale" ? "Flux interrompu" : (demo ? "Simulation" : (data.state === "running" ? "Analyse en direct" : "En attente"))));
     setText("queue-summary", data.calibration_required ? "Dessinez la zone de file avant de compter les attentes." : `${confirmed} personne${confirmed > 1 ? "s" : ""} dans ${groups} groupe${groups > 1 ? "s" : ""}. Attente moyenne ${formatWait(data.average_wait_seconds || 0)}.`);
     const container = document.getElementById("queue-tracks");
     container.replaceChildren();
@@ -214,6 +233,9 @@
 
   function renderAlerts(alerts) {
     const list = document.getElementById("alerts-list");
+    const key = JSON.stringify(alerts);
+    if (key === alertsRenderKey) return;
+    alertsRenderKey = key;
     list.replaceChildren();
     setText("alert-count", `${alerts.length} active${alerts.length > 1 ? "s" : ""}`);
     if (!alerts.length) {
@@ -238,8 +260,15 @@
       button.disabled = Boolean(alert.acknowledged);
       button.addEventListener("click", async () => {
         button.disabled = true;
-        await fetch(`/api/alerts/${encodeURIComponent(alert.id)}/acknowledge`, {method: "POST"});
-        await pollOperations();
+        setText("alert-message", "");
+        try {
+          const response = await fetch(`/api/alerts/${encodeURIComponent(alert.id)}/acknowledge`, {method: "POST"});
+          if (!response.ok) throw new Error("Impossible d’acquitter cette alerte.");
+          await pollOperations();
+        } catch (error) {
+          button.disabled = false;
+          setText("alert-message", error.message);
+        }
       });
       item.append(content, button);
       list.appendChild(item);
@@ -253,6 +282,7 @@
     const unhealthy = values.some(camera => ["error", "stale", "reconnecting"].includes(camera.state));
     setText("camera-health-badge", unhealthy ? "Attention" : "Flux stables");
     document.getElementById("camera-health-badge").classList.toggle("is-error", unhealthy);
+    const labels = {running: "En ligne", stale: "Flux interrompu", reconnecting: "Reconnexion", error: "Erreur", stopped: "Arrêtée", completed: "Terminée"};
     for (const camera of values) {
       const row = document.createElement("div");
       row.className = "camera-health-row";
@@ -260,7 +290,7 @@
       name.textContent = camera.label || camera.role;
       const state = document.createElement("strong");
       state.className = `camera-state camera-state-${camera.state}`;
-      state.textContent = camera.active ? `${camera.state}${camera.reconnects ? ` · ${camera.reconnects} reconnexion${camera.reconnects > 1 ? "s" : ""}` : ""}` : "non configurée";
+      state.textContent = camera.active ? `${labels[camera.state] || camera.state}${camera.reconnects ? ` · ${camera.reconnects} reconnexion${camera.reconnects > 1 ? "s" : ""}` : ""}` : "non configurée";
       row.append(name, state);
       list.appendChild(row);
     }
@@ -275,7 +305,10 @@
     setText("queue-estimated-wait", formatWait(data.estimated_wait_seconds || 0));
     setText("ops-queue-groups", data.queue_groups || 0);
     const tables = Object.values(data.tables || {});
-    setText("ops-ready-tables", tables.filter(table => ["free", "ready"].includes(table.state)).length);
+    const ready = tables.filter(table => ["free", "ready"].includes(table.state)).length;
+    const occupied = tables.filter(table => table.state === "occupied").length;
+    setText("ops-ready-tables", ready);
+    setText("metric-tables-detail", `${occupied} occupée${occupied > 1 ? "s" : ""} · ${ready} disponible${ready > 1 ? "s" : ""}`);
     setText("ops-cleaning-tables", tables.filter(table => table.state === "needs_cleaning").length);
     const releases = tables.map(table => table.predicted_release_seconds).filter(value => value !== null && value !== undefined);
     setText("ops-next-release", releases.length ? formatWait(Math.min(...releases)) : "—");
@@ -285,13 +318,17 @@
   }
 
   async function pollStatus() {
+    if (statusPending) return;
+    statusPending = true;
     try {
       const response = await fetch("/api/status", {cache: "no-store"});
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       renderStatus(await response.json());
       await Promise.all([pollQueue(), pollOperations()]);
+      renderTables(lastStatus.tables || []);
       setConnection("live", "Backend connecté");
     } catch (_error) { setConnection("error", "Backend hors ligne"); }
+    finally { statusPending = false; }
   }
 
   async function pollQueue() {
@@ -299,7 +336,37 @@
   }
 
   async function pollOperations() {
+    if (demo) return loadDemo();
     try { const response = await fetch("/api/operations", {cache: "no-store"}); if (response.ok) renderOperations(await response.json()); } catch (_error) { /* status owns offline state */ }
+  }
+
+  const demoNext = document.getElementById("demo-next");
+  const demoReset = document.getElementById("demo-reset");
+  let demoHasNext = false;
+
+  async function loadDemo(action) {
+    demoNext.disabled = true;
+    demoReset.disabled = true;
+    try {
+      const response = await fetch(action ? `/api/demo/${action}` : "/api/demo", {
+        method: action ? "POST" : "GET",
+        cache: "no-store",
+      });
+      if (!response.ok) throw new Error("Scénario indisponible.");
+      const data = await response.json();
+      renderStatus(data.status);
+      renderOperations(data.operations);
+      renderQueue(data.queue);
+      setText("demo-step", `${data.step.number}/${data.step.total} · ${data.step.label}`);
+      setConnection("live", "Mode simulation");
+      demoHasNext = data.step.number < data.step.total;
+      if (action) await pollHistory();
+    } catch (error) {
+      setConnection("error", error.message);
+    } finally {
+      demoNext.disabled = !demoHasNext;
+      demoReset.disabled = false;
+    }
   }
 
   function connectStream() { stream.src = `/stream/dining?t=${Date.now()}`; }
@@ -407,36 +474,58 @@
     try { const response = await fetch(`/api/operations/history?hours=${hours}`, {cache: "no-store"}); if (response.ok) renderHistory(await response.json()); } catch (_error) { /* live view remains available */ }
   }
 
+  const saveSettings = document.getElementById("save-settings");
+  const settingsInputs = [...settingsForm.querySelectorAll("input")];
+  const activeSettingsInputs = settingsInputs.filter(input => !demo || !input.closest("[data-live-only]"));
+
   async function openSettings() {
+    const request = ++settingsRequest;
+    settingsForm.reset();
+    saveSettings.disabled = true;
     const message = document.getElementById("settings-message");
     message.textContent = "Chargement…";
     settingsDialog.showModal();
     try {
       const response = await fetch("/api/operations/settings", {cache: "no-store"});
+      if (!response.ok) throw new Error("Settings unavailable");
       const saved = await response.json();
+      if (request !== settingsRequest) return;
       for (const [key, value] of Object.entries(saved)) {
         const field = settingsForm.elements.namedItem(key);
         if (field) field.value = value;
       }
       message.textContent = "";
-    } catch (_error) { message.textContent = "Impossible de charger les seuils."; }
+      saveSettings.disabled = false;
+    } catch (_error) {
+      if (request === settingsRequest) message.textContent = "Impossible de charger les seuils.";
+    }
   }
 
   settingsForm.addEventListener("submit", async event => {
     event.preventDefault();
-    const payload = {};
-    for (const name of ["queue_alert_people", "max_queue_wait_seconds", "service_alert_seconds", "cleaning_alert_seconds", "default_dining_minutes", "queue_group_join_seconds", "camera_reconnect_attempts", "stream_jpeg_quality"]) {
-      payload[name] = Number(settingsForm.elements.namedItem(name).value);
-    }
+    if (saveSettings.disabled) return;
+    const request = ++settingsRequest;
+    saveSettings.disabled = true;
+    const payload = Object.fromEntries(activeSettingsInputs.map(input => [input.name, input.valueAsNumber]));
     const message = document.getElementById("settings-message");
     message.textContent = "Enregistrement…";
     try {
       const response = await fetch("/api/operations/settings", {method: "PUT", headers: {"Content-Type": "application/json"}, body: JSON.stringify(payload)});
       const result = await response.json();
-      if (!response.ok) throw new Error(result.detail || "Paramètres invalides");
+      if (!response.ok) {
+        const details = Array.isArray(result.detail)
+          ? result.detail.map(item => `${item.loc?.at(-1)} · ${item.msg}`).join(" / ")
+          : result.detail;
+        throw new Error(details || "Paramètres invalides");
+      }
+      if (request !== settingsRequest) return;
       message.textContent = result.restart_required ? "Seuils enregistrés. Redémarrez le backend pour la qualité vidéo ou la reconnexion caméra." : "Seuils appliqués immédiatement.";
       await pollOperations();
-    } catch (error) { message.textContent = error.message; }
+    } catch (error) {
+      if (request === settingsRequest) message.textContent = error.message;
+    } finally {
+      if (request === settingsRequest) saveSettings.disabled = false;
+    }
   });
 
   document.getElementById("settings-button").addEventListener("click", openSettings);
@@ -452,11 +541,28 @@
     clock.textContent = new Intl.DateTimeFormat("fr-FR", {hour: "2-digit", minute: "2-digit", second: "2-digit"}).format(now);
   }
 
-  connectStream();
-  pollStatus();
-  pollHistory();
+  setFullscreenState(false);
+  if (demo) {
+    document.getElementById("demo-controls").hidden = false;
+    setText("page-mode", "Simulation");
+    setText("page-description", "Rejouez les observations de salle et d’entrée étape par étape.");
+    setText("settings-intro", "Les seuils s’appliquent immédiatement au scénario et sont conservés jusqu’à l’arrêt du serveur de démo.");
+    setText("video-caption", "Image de référence fixe pour tester le plein écran.");
+    stream.alt = "Image de référence de la salle";
+    stream.src = "/static/restaurant-analysis-thumbnail.png";
+    for (const field of settingsInputs) {
+      if (!activeSettingsInputs.includes(field)) field.disabled = true;
+    }
+    demoNext.addEventListener("click", () => loadDemo("next"));
+    demoReset.addEventListener("click", () => loadDemo("reset"));
+    loadDemo().then(pollHistory);
+  } else {
+    connectStream();
+    pollStatus();
+    pollHistory();
+    setInterval(pollStatus, STATUS_MS);
+    setInterval(pollHistory, HISTORY_MS);
+  }
   updateClock();
-  setInterval(pollStatus, STATUS_MS);
-  setInterval(pollHistory, HISTORY_MS);
   setInterval(updateClock, 1000);
 })();

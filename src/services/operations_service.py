@@ -133,15 +133,6 @@ class OperationsService:
                     self.expected_durations[table_id] = expected_table_duration(
                         table_id, self.settings.default_dining_minutes * 60
                     )
-                    self._open_alert(
-                        alert_id=f"cleaning:{table_id}",
-                        kind="table_cleaning",
-                        severity="warning",
-                        title=f"{table_id} à nettoyer",
-                        message="Le groupe est parti. La table doit être nettoyée avant le prochain placement.",
-                        video_time=video_time,
-                        table_id=table_id,
-                    )
 
                 if guests > 0:
                     table["state"] = "occupied"
@@ -162,22 +153,29 @@ class OperationsService:
                             video_time=video_time,
                             table_id=table_id,
                         )
+                    else:
+                        self._resolve_alert(f"service:{table_id}", video_time)
                 else:
                     self._resolve_alert(f"service:{table_id}", video_time)
                     if table["state"] == "needs_cleaning":
-                        cleaning_elapsed = max(
-                            0.0, video_time - float(table["cleaning_since"] or video_time)
+                        cleaning_elapsed = max(0.0, video_time - float(table["cleaning_since"]))
+                        overdue = cleaning_elapsed >= self.settings.cleaning_alert_seconds
+                        self._open_alert(
+                            alert_id=f"cleaning:{table_id}",
+                            kind="table_cleaning",
+                            severity="danger" if overdue else "warning",
+                            title=(
+                                f"Nettoyage en retard — {table_id}" if overdue
+                                else f"{table_id} à nettoyer"
+                            ),
+                            message=(
+                                f"La table attend depuis {self._minutes(cleaning_elapsed)}."
+                                if overdue else
+                                "La table doit être nettoyée avant le prochain placement."
+                            ),
+                            video_time=video_time,
+                            table_id=table_id,
                         )
-                        if cleaning_elapsed >= self.settings.cleaning_alert_seconds:
-                            self._open_alert(
-                                alert_id=f"cleaning:{table_id}",
-                                kind="table_cleaning",
-                                severity="danger",
-                                title=f"Nettoyage en retard — {table_id}",
-                                message=f"La table attend depuis {self._minutes(cleaning_elapsed)}.",
-                                video_time=video_time,
-                                table_id=table_id,
-                            )
 
             self._record_snapshot_if_due(video_time)
             return self._table_snapshot()
