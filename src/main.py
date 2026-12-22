@@ -1,10 +1,13 @@
 """FastAPI app: the web page and the MJPEG video stream."""
 
+import asyncio
 import json
 import logging
 import csv
 import io
+import sys
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 import uvicorn
 from fastapi import Body, FastAPI, HTTPException, Query
@@ -22,10 +25,13 @@ from video_processing import (
     apply_operations_settings,
     apply_table_action,
     get_calibration_frame,
+    get_replay,
     get_operations_status,
     get_processing_status,
     get_queue_status,
+    get_detectors,
     sample_calibration_hsv,
+    set_detector,
     start_processing,
     stop_processing,
     stream_frames,
@@ -145,6 +151,48 @@ def queue_status():
     return get_queue_status()
 
 
+@app.get("/api/forecast/report")
+def forecast_report():
+    """Latest phase-4 training report (synthetic data), written by scripts/train_forecasting.py."""
+    path = PROJECT_ROOT / "data" / "benchmarks" / "forecasting-latest.json"
+    if not path.is_file():
+        return {"state": "not_trained", "tasks": []}
+    try:
+        return dict(json.loads(path.read_text(encoding="utf-8")), state="trained")
+    except (OSError, json.JSONDecodeError) as exc:
+        raise HTTPException(status_code=500, detail=f"Invalid forecasting report: {exc}") from exc
+
+
+@app.get("/api/detectors")
+def detectors():
+    """YOLO (pre-trained) vs Faster R-CNN (trained by the project): which one is live."""
+    return get_detectors()
+
+
+@app.post("/api/detectors/{name}")
+def choose_detector(name: str):
+    try:
+        return set_detector(name)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+
+@app.get("/api/detectors/report")
+def detectors_report():
+    """Latest YOLO vs Faster R-CNN comparison, written by scripts/compare_detectors.py."""
+    path = PROJECT_ROOT / "data" / "benchmarks" / "detectors-latest.json"
+    if not path.is_file():
+        return {"state": "not_trained"}
+    try:
+        return dict(json.loads(path.read_text(encoding="utf-8")), state="trained")
+    except (OSError, json.JSONDecodeError) as exc:
+        raise HTTPException(status_code=500, detail=f"Invalid detectors report: {exc}") from exc
+
+
 @app.get("/api/operations")
 def operations_status():
     return get_operations_status()
@@ -224,6 +272,28 @@ def export_operations(hours: int = Query(24 * 30, ge=1, le=24 * 366 * 5)):
     )
 
 
+@app.get("/api/replay/{camera_id}")
+def replay_info(camera_id: str):
+    """What can be rewound: first and last moment kept, and which detector was active."""
+    if camera_id not in {"dining", "entrance"}:
+        raise HTTPException(status_code=404, detail="Unknown camera")
+    replay = get_replay(camera_id)
+    return replay.info() if replay is not None else {"available": False, "frames": 0}
+
+
+@app.get("/api/replay/{camera_id}/frame")
+def replay_frame(camera_id: str, t: float = Query(..., description="Unix time in seconds")):
+    if camera_id not in {"dining", "entrance"}:
+        raise HTTPException(status_code=404, detail="Unknown camera")
+    replay = get_replay(camera_id)
+    found = replay.frame_at(t) if replay is not None else None
+    if found is None:
+        raise HTTPException(status_code=404, detail="No recorded frame at this time")
+    jpeg, moment, detector = found
+    return Response(content=jpeg, media_type="image/jpeg", headers={
+        "Cache-Control": "no-store", "X-Frame-Time": f"{moment:.3f}", "X-Detector": detector})
+
+
 @app.get("/api/calibration")
 def calibration():
     config = load_camera_config()
@@ -231,6 +301,29 @@ def calibration():
     for camera in config["cameras"]:
         camera["calibration_required"] = resolved[camera["id"]]["calibration_required"]
     return config
+
+
+@app.post("/api/calibration/table-proposals/{model}")
+def detect_tables(model: str):
+    """Let a model draw the tables of the running dining camera (a draft, never applied alone)."""
+    from services.table_proposals import MODEL_NAMES, grab_frames, propose_tables
+
+    if model not in MODEL_NAMES:
+        raise HTTPException(status_code=404, detail="Unknown model")
+    frames = grab_frames(lambda: get_calibration_frame("dining"))
+    if not frames:
+        raise HTTPException(status_code=503, detail="Aucune image de la salle pour l’instant.")
+    yolo_path = Path(settings.TABLE_MODEL_PATH)
+    yolo_path = yolo_path if yolo_path.is_absolute() else PROJECT_ROOT / yolo_path
+    try:
+        draft = propose_tables(frames, model, str(yolo_path), settings.DEVICE)
+    except RuntimeError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except Exception as exc:  # download refused, model unreadable...
+        raise HTTPException(status_code=500, detail=f"Détection impossible : {type(exc).__name__}: {exc}") from exc
+    CALIBRATION_DRAFT_PATH.parent.mkdir(parents=True, exist_ok=True)
+    CALIBRATION_DRAFT_PATH.write_text(json.dumps(draft, indent=2), encoding="utf-8")
+    return draft
 
 
 @app.get("/api/calibration/table-proposals")
@@ -281,5 +374,19 @@ def update_calibration(payload: dict = Body(...)):
     return {"config": saved, "restart_required": True}
 
 
+def serve(host: str = "0.0.0.0", port: int = 5000) -> None:
+    """Run the site. On Windows, use the selector event loop instead of uvicorn's
+    default Proactor loop: with Proactor, a client connection dropped during accept
+    raises WinError 64 and the listening socket stops accepting for good (the page
+    no longer loads while the cameras keep running)."""
+    config = uvicorn.Config(app, host=host, port=port, timeout_keep_alive=0,
+                            loop="none" if sys.platform == "win32" else "auto")
+    server = uvicorn.Server(config)
+    if sys.platform == "win32":
+        asyncio.run(server.serve(), loop_factory=asyncio.SelectorEventLoop)
+    else:
+        server.run()
+
+
 if __name__ == "__main__":
-    uvicorn.run(app, host="0.0.0.0", port=5000, timeout_keep_alive=0)
+    serve()

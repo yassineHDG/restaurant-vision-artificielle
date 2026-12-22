@@ -1,0 +1,9 @@
+{
+  "cos_lr": true,
+  "close_mosaic": 20,
+  "mixup": 0.1,
+  "degrees": 5.0,
+  "scale": 0.5,
+  "fliplr": 0.5,
+  "hsv_h": 0.01
+}

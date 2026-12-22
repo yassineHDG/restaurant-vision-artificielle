@@ -480,3 +480,38 @@ def get_calibration_frame(camera_id="dining"):
     if runtime is None:
         return None
     return runtime.get_raw_jpeg(camera_id)
+
+
+def get_replay(camera_id="dining"):
+    """Rewind buffer of a camera, or None when nothing is recorded."""
+    return _runtime.replays.get(camera_id) if _runtime is not None else None
+
+
+def get_detectors():
+    """Detectors the live analysis can use, and which one is active."""
+    runtime = _runtime
+    if runtime is not None:
+        return runtime.get_detectors()
+    from services.detectors import DETECTOR_LABELS
+    from config import PROJECT_ROOT, settings
+    from pathlib import Path
+
+    frcnn = Path(settings.FRCNN_MODEL_PATH)
+    frcnn = frcnn if frcnn.is_absolute() else PROJECT_ROOT / frcnn
+    return {
+        "active": (settings.DETECTOR or "yolo").lower(),
+        "error": None,
+        "detectors": [
+            {"id": "yolo", "label": DETECTOR_LABELS["yolo"], "ready": True,
+             "path": settings.MODEL_PATH, "ms_per_frame": None},
+            {"id": "frcnn", "label": DETECTOR_LABELS["frcnn"], "ready": frcnn.is_file(),
+             "path": settings.FRCNN_MODEL_PATH, "ms_per_frame": None},
+        ],
+    }
+
+
+def set_detector(name):
+    runtime = _runtime
+    if runtime is None:
+        raise RuntimeError("L'analyse n'est pas démarrée")
+    return runtime.set_detector(name)

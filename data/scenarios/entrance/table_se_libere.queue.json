@@ -1,0 +1,1711 @@
+{
+ "name": "table_se_libere",
+ "description": "Deux groupes (4 et 2) attendent. La table T-01 se libère à 30 s; le groupe de 4 entre vers 33 s, le groupe de 2 vers 46 s.",
+ "duration": 60.0,
+ "step_seconds": 1.0,
+ "ground_truth_groups": [
+  {
+   "group": 1,
+   "members": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "start": 2.26,
+   "end": 36.95,
+   "outcome": "seated",
+   "party_size": 4,
+   "wait_seconds": 34.69
+  },
+  {
+   "group": 2,
+   "members": [
+    5,
+    6
+   ],
+   "start": 8.08,
+   "end": 49.84,
+   "outcome": "seated",
+   "party_size": 2,
+   "wait_seconds": 41.76
+  }
+ ],
+ "snapshots": [
+  {
+   "confirmed_queue_count": 0,
+   "confirmed_group_count": 0,
+   "uncertain_queue_count": 0,
+   "staff_visible": 0,
+   "groups": [],
+   "average_wait_seconds": 0.0,
+   "max_wait_seconds": 0.0,
+   "entries": 0,
+   "exits": 0,
+   "staff_crossings": 0,
+   "relinked_tracks": 0,
+   "camera_gaps": 0,
+   "classifier": "rule",
+   "calibration_required": false,
+   "t": 0.0,
+   "state": "running",
+   "expected_queue": 0
+  },
+  {
+   "confirmed_queue_count": 0,
+   "confirmed_group_count": 0,
+   "uncertain_queue_count": 0,
+   "staff_visible": 0,
+   "groups": [],
+   "average_wait_seconds": 0.0,
+   "max_wait_seconds": 0.0,
+   "entries": 0,
+   "exits": 0,
+   "staff_crossings": 0,
+   "relinked_tracks": 0,
+   "camera_gaps": 0,
+   "classifier": "rule",
+   "calibration_required": false,
+   "t": 1.0,
+   "state": "running",
+   "expected_queue": 0
+  },
+  {
+   "confirmed_queue_count": 0,
+   "confirmed_group_count": 0,
+   "uncertain_queue_count": 0,
+   "staff_visible": 0,
+   "groups": [],
+   "average_wait_seconds": 0.0,
+   "max_wait_seconds": 0.0,
+   "entries": 0,
+   "exits": 0,
+   "staff_crossings": 0,
+   "relinked_tracks": 0,
+   "camera_gaps": 0,
+   "classifier": "rule",
+   "calibration_required": false,
+   "t": 2.0,
+   "state": "running",
+   "expected_queue": 0
+  },
+  {
+   "confirmed_queue_count": 0,
+   "confirmed_group_count": 0,
+   "uncertain_queue_count": 2,
+   "staff_visible": 0,
+   "groups": [],
+   "average_wait_seconds": 0.0,
+   "max_wait_seconds": 0.0,
+   "entries": 0,
+   "exits": 0,
+   "staff_crossings": 0,
+   "relinked_tracks": 0,
+   "camera_gaps": 0,
+   "classifier": "rule",
+   "calibration_required": false,
+   "t": 3.0,
+   "state": "running",
+   "expected_queue": 0
+  },
+  {
+   "confirmed_queue_count": 0,
+   "confirmed_group_count": 0,
+   "uncertain_queue_count": 4,
+   "staff_visible": 0,
+   "groups": [],
+   "average_wait_seconds": 0.0,
+   "max_wait_seconds": 0.0,
+   "entries": 0,
+   "exits": 0,
+   "staff_crossings": 0,
+   "relinked_tracks": 0,
+   "camera_gaps": 0,
+   "classifier": "rule",
+   "calibration_required": false,
+   "t": 4.0,
+   "state": "running",
+   "expected_queue": 0
+  },
+  {
+   "confirmed_queue_count": 0,
+   "confirmed_group_count": 0,
+   "uncertain_queue_count": 4,
+   "staff_visible": 0,
+   "groups": [],
+   "average_wait_seconds": 0.0,
+   "max_wait_seconds": 0.0,
+   "entries": 0,
+   "exits": 0,
+   "staff_crossings": 0,
+   "relinked_tracks": 0,
+   "camera_gaps": 0,
+   "classifier": "rule",
+   "calibration_required": false,
+   "t": 5.0,
+   "state": "running",
+   "expected_queue": 0
+  },
+  {
+   "confirmed_queue_count": 2,
+   "confirmed_group_count": 1,
+   "uncertain_queue_count": 2,
+   "staff_visible": 0,
+   "groups": [
+    {
+     "group_id": 1,
+     "party_size": 2,
+     "active_people": 2,
+     "dwell_seconds": 3.7
+    }
+   ],
+   "average_wait_seconds": 3.7,
+   "max_wait_seconds": 3.7,
+   "entries": 0,
+   "exits": 0,
+   "staff_crossings": 0,
+   "relinked_tracks": 0,
+   "camera_gaps": 0,
+   "classifier": "rule",
+   "calibration_required": false,
+   "t": 6.0,
+   "state": "running",
+   "expected_queue": 2
+  },
+  {
+   "confirmed_queue_count": 4,
+   "confirmed_group_count": 1,
+   "uncertain_queue_count": 0,
+   "staff_visible": 0,
+   "groups": [
+    {
+     "group_id": 1,
+     "party_size": 4,
+     "active_people": 4,
+     "dwell_seconds": 4.7
+    }
+   ],
+   "average_wait_seconds": 4.7,
+   "max_wait_seconds": 4.7,
+   "entries": 0,
+   "exits": 0,
+   "staff_crossings": 0,
+   "relinked_tracks": 0,
+   "camera_gaps": 0,
+   "classifier": "rule",
+   "calibration_required": false,
+   "t": 7.0,
+   "state": "running",
+   "expected_queue": 4
+  },
+  {
+   "confirmed_queue_count": 4,
+   "confirmed_group_count": 1,
+   "uncertain_queue_count": 0,
+   "staff_visible": 0,
+   "groups": [
+    {
+     "group_id": 1,
+     "party_size": 4,
+     "active_people": 4,
+     "dwell_seconds": 5.7
+    }
+   ],
+   "average_wait_seconds": 5.7,
+   "max_wait_seconds": 5.7,
+   "entries": 0,
+   "exits": 0,
+   "staff_crossings": 0,
+   "relinked_tracks": 0,
+   "camera_gaps": 0,
+   "classifier": "rule",
+   "calibration_required": false,
+   "t": 8.0,
+   "state": "running",
+   "expected_queue": 4
+  },
+  {
+   "confirmed_queue_count": 4,
+   "confirmed_group_count": 1,
+   "uncertain_queue_count": 2,
+   "staff_visible": 0,
+   "groups": [
+    {
+     "group_id": 1,
+     "party_size": 4,
+     "active_people": 4,
+     "dwell_seconds": 6.7
+    }
+   ],
+   "average_wait_seconds": 6.7,
+   "max_wait_seconds": 6.7,
+   "entries": 0,
+   "exits": 0,
+   "staff_crossings": 0,
+   "relinked_tracks": 0,
+   "camera_gaps": 0,
+   "classifier": "rule",
+   "calibration_required": false,
+   "t": 9.0,
+   "state": "running",
+   "expected_queue": 4
+  },
+  {
+   "confirmed_queue_count": 4,
+   "confirmed_group_count": 1,
+   "uncertain_queue_count": 2,
+   "staff_visible": 0,
+   "groups": [
+    {
+     "group_id": 1,
+     "party_size": 4,
+     "active_people": 4,
+     "dwell_seconds": 7.7
+    }
+   ],
+   "average_wait_seconds": 7.7,
+   "max_wait_seconds": 7.7,
+   "entries": 0,
+   "exits": 0,
+   "staff_crossings": 0,
+   "relinked_tracks": 0,
+   "camera_gaps": 0,
+   "classifier": "rule",
+   "calibration_required": false,
+   "t": 10.0,
+   "state": "running",
+   "expected_queue": 4
+  },
+  {
+   "confirmed_queue_count": 3,
+   "confirmed_group_count": 1,
+   "uncertain_queue_count": 2,
+   "staff_visible": 0,
+   "groups": [
+    {
+     "group_id": 1,
+     "party_size": 4,
+     "active_people": 3,
+     "dwell_seconds": 8.7
+    }
+   ],
+   "average_wait_seconds": 8.7,
+   "max_wait_seconds": 8.7,
+   "entries": 0,
+   "exits": 0,
+   "staff_crossings": 0,
+   "relinked_tracks": 0,
+   "camera_gaps": 0,
+   "classifier": "rule",
+   "calibration_required": false,
+   "t": 11.0,
+   "state": "running",
+   "expected_queue": 4
+  },
+  {
+   "confirmed_queue_count": 6,
+   "confirmed_group_count": 2,
+   "uncertain_queue_count": 0,
+   "staff_visible": 0,
+   "groups": [
+    {
+     "group_id": 1,
+     "party_size": 4,
+     "active_people": 4,
+     "dwell_seconds": 9.7
+    },
+    {
+     "group_id": 2,
+     "party_size": 2,
+     "active_people": 2,
+     "dwell_seconds": 3.9
+    }
+   ],
+   "average_wait_seconds": 6.8,
+   "max_wait_seconds": 9.7,
+   "entries": 0,
+   "exits": 0,
+   "staff_crossings": 0,
+   "relinked_tracks": 0,
+   "camera_gaps": 0,
+   "classifier": "rule",
+   "calibration_required": false,
+   "t": 12.0,
+   "state": "running",
+   "expected_queue": 6
+  },
+  {
+   "confirmed_queue_count": 6,
+   "confirmed_group_count": 2,
+   "uncertain_queue_count": 0,
+   "staff_visible": 0,
+   "groups": [
+    {
+     "group_id": 1,
+     "party_size": 4,
+     "active_people": 4,
+     "dwell_seconds": 10.7
+    },
+    {
+     "group_id": 2,
+     "party_size": 2,
+     "active_people": 2,
+     "dwell_seconds": 4.9
+    }
+   ],
+   "average_wait_seconds": 7.8,
+   "max_wait_seconds": 10.7,
+   "entries": 0,
+   "exits": 0,
+   "staff_crossings": 0,
+   "relinked_tracks": 0,
+   "camera_gaps": 0,
+   "classifier": "rule",
+   "calibration_required": false,
+   "t": 13.0,
+   "state": "running",
+   "expected_queue": 6
+  },
+  {
+   "confirmed_queue_count": 5,
+   "confirmed_group_count": 2,
+   "uncertain_queue_count": 0,
+   "staff_visible": 0,
+   "groups": [
+    {
+     "group_id": 1,
+     "party_size": 4,
+     "active_people": 4,
+     "dwell_seconds": 11.7
+    },
+    {
+     "group_id": 2,
+     "party_size": 2,
+     "active_people": 1,
+     "dwell_seconds": 5.9
+    }
+   ],
+   "average_wait_seconds": 8.8,
+   "max_wait_seconds": 11.7,
+   "entries": 0,
+   "exits": 0,
+   "staff_crossings": 0,
+   "relinked_tracks": 0,
+   "camera_gaps": 0,
+   "classifier": "rule",
+   "calibration_required": false,
+   "t": 14.0,
+   "state": "running",
+   "expected_queue": 6
+  },
+  {
+   "confirmed_queue_count": 6,
+   "confirmed_group_count": 2,
+   "uncertain_queue_count": 0,
+   "staff_visible": 0,
+   "groups": [
+    {
+     "group_id": 1,
+     "party_size": 4,
+     "active_people": 4,
+     "dwell_seconds": 12.7
+    },
+    {
+     "group_id": 2,
+     "party_size": 2,
+     "active_people": 2,
+     "dwell_seconds": 6.9
+    }
+   ],
+   "average_wait_seconds": 9.8,
+   "max_wait_seconds": 12.7,
+   "entries": 0,
+   "exits": 0,
+   "staff_crossings": 0,
+   "relinked_tracks": 0,
+   "camera_gaps": 0,
+   "classifier": "rule",
+   "calibration_required": false,
+   "t": 15.0,
+   "state": "running",
+   "expected_queue": 6
+  },
+  {
+   "confirmed_queue_count": 5,
+   "confirmed_group_count": 2,
+   "uncertain_queue_count": 0,
+   "staff_visible": 0,
+   "groups": [
+    {
+     "group_id": 1,
+     "party_size": 4,
+     "active_people": 3,
+     "dwell_seconds": 13.7
+    },
+    {
+     "group_id": 2,
+     "party_size": 2,
+     "active_people": 2,
+     "dwell_seconds": 7.9
+    }
+   ],
+   "average_wait_seconds": 10.8,
+   "max_wait_seconds": 13.7,
+   "entries": 0,
+   "exits": 0,
+   "staff_crossings": 0,
+   "relinked_tracks": 0,
+   "camera_gaps": 0,
+   "classifier": "rule",
+   "calibration_required": false,
+   "t": 16.0,
+   "state": "running",
+   "expected_queue": 6
+  },
+  {
+   "confirmed_queue_count": 6,
+   "confirmed_group_count": 2,
+   "uncertain_queue_count": 0,
+   "staff_visible": 0,
+   "groups": [
+    {
+     "group_id": 1,
+     "party_size": 4,
+     "active_people": 4,
+     "dwell_seconds": 14.7
+    },
+    {
+     "group_id": 2,
+     "party_size": 2,
+     "active_people": 2,
+     "dwell_seconds": 8.9
+    }
+   ],
+   "average_wait_seconds": 11.8,
+   "max_wait_seconds": 14.7,
+   "entries": 0,
+   "exits": 0,
+   "staff_crossings": 0,
+   "relinked_tracks": 0,
+   "camera_gaps": 0,
+   "classifier": "rule",
+   "calibration_required": false,
+   "t": 17.0,
+   "state": "running",
+   "expected_queue": 6
+  },
+  {
+   "confirmed_queue_count": 6,
+   "confirmed_group_count": 2,
+   "uncertain_queue_count": 0,
+   "staff_visible": 0,
+   "groups": [
+    {
+     "group_id": 1,
+     "party_size": 4,
+     "active_people": 4,
+     "dwell_seconds": 15.7
+    },
+    {
+     "group_id": 2,
+     "party_size": 2,
+     "active_people": 2,
+     "dwell_seconds": 9.9
+    }
+   ],
+   "average_wait_seconds": 12.8,
+   "max_wait_seconds": 15.7,
+   "entries": 0,
+   "exits": 0,
+   "staff_crossings": 0,
+   "relinked_tracks": 0,
+   "camera_gaps": 0,
+   "classifier": "rule",
+   "calibration_required": false,
+   "t": 18.0,
+   "state": "running",
+   "expected_queue": 6
+  },
+  {
+   "confirmed_queue_count": 6,
+   "confirmed_group_count": 2,
+   "uncertain_queue_count": 0,
+   "staff_visible": 0,
+   "groups": [
+    {
+     "group_id": 1,
+     "party_size": 4,
+     "active_people": 4,
+     "dwell_seconds": 16.7
+    },
+    {
+     "group_id": 2,
+     "party_size": 2,
+     "active_people": 2,
+     "dwell_seconds": 10.9
+    }
+   ],
+   "average_wait_seconds": 13.8,
+   "max_wait_seconds": 16.7,
+   "entries": 0,
+   "exits": 0,
+   "staff_crossings": 0,
+   "relinked_tracks": 0,
+   "camera_gaps": 0,
+   "classifier": "rule",
+   "calibration_required": false,
+   "t": 19.0,
+   "state": "running",
+   "expected_queue": 6
+  },
+  {
+   "confirmed_queue_count": 6,
+   "confirmed_group_count": 2,
+   "uncertain_queue_count": 0,
+   "staff_visible": 0,
+   "groups": [
+    {
+     "group_id": 1,
+     "party_size": 4,
+     "active_people": 4,
+     "dwell_seconds": 17.7
+    },
+    {
+     "group_id": 2,
+     "party_size": 2,
+     "active_people": 2,
+     "dwell_seconds": 11.9
+    }
+   ],
+   "average_wait_seconds": 14.8,
+   "max_wait_seconds": 17.7,
+   "entries": 0,
+   "exits": 0,
+   "staff_crossings": 0,
+   "relinked_tracks": 0,
+   "camera_gaps": 0,
+   "classifier": "rule",
+   "calibration_required": false,
+   "t": 20.0,
+   "state": "running",
+   "expected_queue": 6
+  },
+  {
+   "confirmed_queue_count": 6,
+   "confirmed_group_count": 2,
+   "uncertain_queue_count": 0,
+   "staff_visible": 0,
+   "groups": [
+    {
+     "group_id": 1,
+     "party_size": 4,
+     "active_people": 4,
+     "dwell_seconds": 18.7
+    },
+    {
+     "group_id": 2,
+     "party_size": 2,
+     "active_people": 2,
+     "dwell_seconds": 12.9
+    }
+   ],
+   "average_wait_seconds": 15.8,
+   "max_wait_seconds": 18.7,
+   "entries": 0,
+   "exits": 0,
+   "staff_crossings": 0,
+   "relinked_tracks": 0,
+   "camera_gaps": 0,
+   "classifier": "rule",
+   "calibration_required": false,
+   "t": 21.0,
+   "state": "running",
+   "expected_queue": 6
+  },
+  {
+   "confirmed_queue_count": 6,
+   "confirmed_group_count": 2,
+   "uncertain_queue_count": 0,
+   "staff_visible": 0,
+   "groups": [
+    {
+     "group_id": 1,
+     "party_size": 4,
+     "active_people": 4,
+     "dwell_seconds": 19.7
+    },
+    {
+     "group_id": 2,
+     "party_size": 2,
+     "active_people": 2,
+     "dwell_seconds": 13.9
+    }
+   ],
+   "average_wait_seconds": 16.8,
+   "max_wait_seconds": 19.7,
+   "entries": 0,
+   "exits": 0,
+   "staff_crossings": 0,
+   "relinked_tracks": 0,
+   "camera_gaps": 0,
+   "classifier": "rule",
+   "calibration_required": false,
+   "t": 22.0,
+   "state": "running",
+   "expected_queue": 6
+  },
+  {
+   "confirmed_queue_count": 6,
+   "confirmed_group_count": 2,
+   "uncertain_queue_count": 0,
+   "staff_visible": 0,
+   "groups": [
+    {
+     "group_id": 1,
+     "party_size": 4,
+     "active_people": 4,
+     "dwell_seconds": 20.7
+    },
+    {
+     "group_id": 2,
+     "party_size": 2,
+     "active_people": 2,
+     "dwell_seconds": 14.9
+    }
+   ],
+   "average_wait_seconds": 17.8,
+   "max_wait_seconds": 20.7,
+   "entries": 0,
+   "exits": 0,
+   "staff_crossings": 0,
+   "relinked_tracks": 0,
+   "camera_gaps": 0,
+   "classifier": "rule",
+   "calibration_required": false,
+   "t": 23.0,
+   "state": "running",
+   "expected_queue": 6
+  },
+  {
+   "confirmed_queue_count": 6,
+   "confirmed_group_count": 2,
+   "uncertain_queue_count": 0,
+   "staff_visible": 0,
+   "groups": [
+    {
+     "group_id": 1,
+     "party_size": 4,
+     "active_people": 4,
+     "dwell_seconds": 21.7
+    },
+    {
+     "group_id": 2,
+     "party_size": 2,
+     "active_people": 2,
+     "dwell_seconds": 15.9
+    }
+   ],
+   "average_wait_seconds": 18.8,
+   "max_wait_seconds": 21.7,
+   "entries": 0,
+   "exits": 0,
+   "staff_crossings": 0,
+   "relinked_tracks": 0,
+   "camera_gaps": 0,
+   "classifier": "rule",
+   "calibration_required": false,
+   "t": 24.0,
+   "state": "running",
+   "expected_queue": 6
+  },
+  {
+   "confirmed_queue_count": 6,
+   "confirmed_group_count": 2,
+   "uncertain_queue_count": 0,
+   "staff_visible": 0,
+   "groups": [
+    {
+     "group_id": 1,
+     "party_size": 4,
+     "active_people": 4,
+     "dwell_seconds": 22.7
+    },
+    {
+     "group_id": 2,
+     "party_size": 2,
+     "active_people": 2,
+     "dwell_seconds": 16.9
+    }
+   ],
+   "average_wait_seconds": 19.8,
+   "max_wait_seconds": 22.7,
+   "entries": 0,
+   "exits": 0,
+   "staff_crossings": 0,
+   "relinked_tracks": 0,
+   "camera_gaps": 0,
+   "classifier": "rule",
+   "calibration_required": false,
+   "t": 25.0,
+   "state": "running",
+   "expected_queue": 6
+  },
+  {
+   "confirmed_queue_count": 6,
+   "confirmed_group_count": 2,
+   "uncertain_queue_count": 0,
+   "staff_visible": 0,
+   "groups": [
+    {
+     "group_id": 1,
+     "party_size": 4,
+     "active_people": 4,
+     "dwell_seconds": 23.7
+    },
+    {
+     "group_id": 2,
+     "party_size": 2,
+     "active_people": 2,
+     "dwell_seconds": 17.9
+    }
+   ],
+   "average_wait_seconds": 20.8,
+   "max_wait_seconds": 23.7,
+   "entries": 0,
+   "exits": 0,
+   "staff_crossings": 0,
+   "relinked_tracks": 0,
+   "camera_gaps": 0,
+   "classifier": "rule",
+   "calibration_required": false,
+   "t": 26.0,
+   "state": "running",
+   "expected_queue": 6
+  },
+  {
+   "confirmed_queue_count": 6,
+   "confirmed_group_count": 2,
+   "uncertain_queue_count": 0,
+   "staff_visible": 0,
+   "groups": [
+    {
+     "group_id": 1,
+     "party_size": 4,
+     "active_people": 4,
+     "dwell_seconds": 24.7
+    },
+    {
+     "group_id": 2,
+     "party_size": 2,
+     "active_people": 2,
+     "dwell_seconds": 18.9
+    }
+   ],
+   "average_wait_seconds": 21.8,
+   "max_wait_seconds": 24.7,
+   "entries": 0,
+   "exits": 0,
+   "staff_crossings": 0,
+   "relinked_tracks": 0,
+   "camera_gaps": 0,
+   "classifier": "rule",
+   "calibration_required": false,
+   "t": 27.0,
+   "state": "running",
+   "expected_queue": 6
+  },
+  {
+   "confirmed_queue_count": 6,
+   "confirmed_group_count": 2,
+   "uncertain_queue_count": 0,
+   "staff_visible": 0,
+   "groups": [
+    {
+     "group_id": 1,
+     "party_size": 4,
+     "active_people": 4,
+     "dwell_seconds": 25.7
+    },
+    {
+     "group_id": 2,
+     "party_size": 2,
+     "active_people": 2,
+     "dwell_seconds": 19.9
+    }
+   ],
+   "average_wait_seconds": 22.8,
+   "max_wait_seconds": 25.7,
+   "entries": 0,
+   "exits": 0,
+   "staff_crossings": 0,
+   "relinked_tracks": 0,
+   "camera_gaps": 0,
+   "classifier": "rule",
+   "calibration_required": false,
+   "t": 28.0,
+   "state": "running",
+   "expected_queue": 6
+  },
+  {
+   "confirmed_queue_count": 5,
+   "confirmed_group_count": 2,
+   "uncertain_queue_count": 0,
+   "staff_visible": 0,
+   "groups": [
+    {
+     "group_id": 1,
+     "party_size": 4,
+     "active_people": 3,
+     "dwell_seconds": 26.7
+    },
+    {
+     "group_id": 2,
+     "party_size": 2,
+     "active_people": 2,
+     "dwell_seconds": 20.9
+    }
+   ],
+   "average_wait_seconds": 23.8,
+   "max_wait_seconds": 26.7,
+   "entries": 0,
+   "exits": 0,
+   "staff_crossings": 0,
+   "relinked_tracks": 0,
+   "camera_gaps": 0,
+   "classifier": "rule",
+   "calibration_required": false,
+   "t": 29.0,
+   "state": "running",
+   "expected_queue": 6
+  },
+  {
+   "confirmed_queue_count": 4,
+   "confirmed_group_count": 2,
+   "uncertain_queue_count": 0,
+   "staff_visible": 0,
+   "groups": [
+    {
+     "group_id": 1,
+     "party_size": 4,
+     "active_people": 3,
+     "dwell_seconds": 27.7
+    },
+    {
+     "group_id": 2,
+     "party_size": 2,
+     "active_people": 1,
+     "dwell_seconds": 21.9
+    }
+   ],
+   "average_wait_seconds": 24.8,
+   "max_wait_seconds": 27.7,
+   "entries": 0,
+   "exits": 0,
+   "staff_crossings": 0,
+   "relinked_tracks": 0,
+   "camera_gaps": 0,
+   "classifier": "rule",
+   "calibration_required": false,
+   "t": 30.0,
+   "state": "running",
+   "expected_queue": 6
+  },
+  {
+   "confirmed_queue_count": 6,
+   "confirmed_group_count": 2,
+   "uncertain_queue_count": 0,
+   "staff_visible": 0,
+   "groups": [
+    {
+     "group_id": 1,
+     "party_size": 4,
+     "active_people": 4,
+     "dwell_seconds": 28.7
+    },
+    {
+     "group_id": 2,
+     "party_size": 2,
+     "active_people": 2,
+     "dwell_seconds": 22.9
+    }
+   ],
+   "average_wait_seconds": 25.8,
+   "max_wait_seconds": 28.7,
+   "entries": 0,
+   "exits": 0,
+   "staff_crossings": 0,
+   "relinked_tracks": 0,
+   "camera_gaps": 0,
+   "classifier": "rule",
+   "calibration_required": false,
+   "t": 31.0,
+   "state": "running",
+   "expected_queue": 6
+  },
+  {
+   "confirmed_queue_count": 6,
+   "confirmed_group_count": 2,
+   "uncertain_queue_count": 0,
+   "staff_visible": 0,
+   "groups": [
+    {
+     "group_id": 1,
+     "party_size": 4,
+     "active_people": 4,
+     "dwell_seconds": 29.7
+    },
+    {
+     "group_id": 2,
+     "party_size": 2,
+     "active_people": 2,
+     "dwell_seconds": 23.9
+    }
+   ],
+   "average_wait_seconds": 26.8,
+   "max_wait_seconds": 29.7,
+   "entries": 0,
+   "exits": 0,
+   "staff_crossings": 0,
+   "relinked_tracks": 0,
+   "camera_gaps": 0,
+   "classifier": "rule",
+   "calibration_required": false,
+   "t": 32.0,
+   "state": "running",
+   "expected_queue": 6
+  },
+  {
+   "confirmed_queue_count": 6,
+   "confirmed_group_count": 2,
+   "uncertain_queue_count": 0,
+   "staff_visible": 0,
+   "groups": [
+    {
+     "group_id": 1,
+     "party_size": 4,
+     "active_people": 4,
+     "dwell_seconds": 30.7
+    },
+    {
+     "group_id": 2,
+     "party_size": 2,
+     "active_people": 2,
+     "dwell_seconds": 24.9
+    }
+   ],
+   "average_wait_seconds": 27.8,
+   "max_wait_seconds": 30.7,
+   "entries": 0,
+   "exits": 0,
+   "staff_crossings": 0,
+   "relinked_tracks": 0,
+   "camera_gaps": 0,
+   "classifier": "rule",
+   "calibration_required": false,
+   "t": 33.0,
+   "state": "running",
+   "expected_queue": 6
+  },
+  {
+   "confirmed_queue_count": 6,
+   "confirmed_group_count": 2,
+   "uncertain_queue_count": 0,
+   "staff_visible": 0,
+   "groups": [
+    {
+     "group_id": 1,
+     "party_size": 4,
+     "active_people": 4,
+     "dwell_seconds": 31.7
+    },
+    {
+     "group_id": 2,
+     "party_size": 2,
+     "active_people": 2,
+     "dwell_seconds": 25.9
+    }
+   ],
+   "average_wait_seconds": 28.8,
+   "max_wait_seconds": 31.7,
+   "entries": 0,
+   "exits": 0,
+   "staff_crossings": 0,
+   "relinked_tracks": 0,
+   "camera_gaps": 0,
+   "classifier": "rule",
+   "calibration_required": false,
+   "t": 34.0,
+   "state": "running",
+   "expected_queue": 6
+  },
+  {
+   "confirmed_queue_count": 5,
+   "confirmed_group_count": 2,
+   "uncertain_queue_count": 0,
+   "staff_visible": 0,
+   "groups": [
+    {
+     "group_id": 1,
+     "party_size": 4,
+     "active_people": 4,
+     "dwell_seconds": 32.7
+    },
+    {
+     "group_id": 2,
+     "party_size": 2,
+     "active_people": 1,
+     "dwell_seconds": 26.9
+    }
+   ],
+   "average_wait_seconds": 29.8,
+   "max_wait_seconds": 32.7,
+   "entries": 0,
+   "exits": 0,
+   "staff_crossings": 0,
+   "relinked_tracks": 0,
+   "camera_gaps": 0,
+   "classifier": "rule",
+   "calibration_required": false,
+   "t": 35.0,
+   "state": "running",
+   "expected_queue": 6
+  },
+  {
+   "confirmed_queue_count": 3,
+   "confirmed_group_count": 2,
+   "uncertain_queue_count": 0,
+   "staff_visible": 0,
+   "groups": [
+    {
+     "group_id": 1,
+     "party_size": 4,
+     "active_people": 3,
+     "dwell_seconds": 33.7
+    },
+    {
+     "group_id": 2,
+     "party_size": 2,
+     "active_people": 1,
+     "dwell_seconds": 27.9
+    }
+   ],
+   "average_wait_seconds": 30.8,
+   "max_wait_seconds": 33.7,
+   "entries": 1,
+   "exits": 0,
+   "staff_crossings": 0,
+   "relinked_tracks": 0,
+   "camera_gaps": 0,
+   "classifier": "rule",
+   "calibration_required": false,
+   "t": 36.0,
+   "state": "running",
+   "expected_queue": 5
+  },
+  {
+   "confirmed_queue_count": 3,
+   "confirmed_group_count": 2,
+   "uncertain_queue_count": 0,
+   "staff_visible": 0,
+   "groups": [
+    {
+     "group_id": 1,
+     "party_size": 4,
+     "active_people": 3,
+     "dwell_seconds": 34.7
+    },
+    {
+     "group_id": 2,
+     "party_size": 2,
+     "active_people": 2,
+     "dwell_seconds": 28.9
+    }
+   ],
+   "average_wait_seconds": 31.8,
+   "max_wait_seconds": 34.7,
+   "entries": 3,
+   "exits": 0,
+   "staff_crossings": 0,
+   "relinked_tracks": 0,
+   "camera_gaps": 0,
+   "classifier": "rule",
+   "calibration_required": false,
+   "t": 37.0,
+   "state": "running",
+   "expected_queue": 2
+  },
+  {
+   "confirmed_queue_count": 2,
+   "confirmed_group_count": 2,
+   "uncertain_queue_count": 0,
+   "staff_visible": 0,
+   "groups": [
+    {
+     "group_id": 1,
+     "party_size": 4,
+     "active_people": 1,
+     "dwell_seconds": 35.7
+    },
+    {
+     "group_id": 2,
+     "party_size": 2,
+     "active_people": 2,
+     "dwell_seconds": 29.9
+    }
+   ],
+   "average_wait_seconds": 32.8,
+   "max_wait_seconds": 35.7,
+   "entries": 4,
+   "exits": 0,
+   "staff_crossings": 0,
+   "relinked_tracks": 0,
+   "camera_gaps": 0,
+   "classifier": "rule",
+   "calibration_required": false,
+   "t": 38.0,
+   "state": "running",
+   "expected_queue": 2
+  },
+  {
+   "confirmed_queue_count": 2,
+   "confirmed_group_count": 1,
+   "uncertain_queue_count": 0,
+   "staff_visible": 0,
+   "groups": [
+    {
+     "group_id": 2,
+     "party_size": 2,
+     "active_people": 2,
+     "dwell_seconds": 30.9
+    }
+   ],
+   "average_wait_seconds": 30.9,
+   "max_wait_seconds": 30.9,
+   "entries": 4,
+   "exits": 0,
+   "staff_crossings": 0,
+   "relinked_tracks": 0,
+   "camera_gaps": 0,
+   "classifier": "rule",
+   "calibration_required": false,
+   "t": 39.0,
+   "state": "running",
+   "expected_queue": 2
+  },
+  {
+   "confirmed_queue_count": 1,
+   "confirmed_group_count": 1,
+   "uncertain_queue_count": 0,
+   "staff_visible": 0,
+   "groups": [
+    {
+     "group_id": 2,
+     "party_size": 2,
+     "active_people": 1,
+     "dwell_seconds": 31.9
+    }
+   ],
+   "average_wait_seconds": 31.9,
+   "max_wait_seconds": 31.9,
+   "entries": 4,
+   "exits": 0,
+   "staff_crossings": 0,
+   "relinked_tracks": 0,
+   "camera_gaps": 0,
+   "classifier": "rule",
+   "calibration_required": false,
+   "t": 40.0,
+   "state": "running",
+   "expected_queue": 2
+  },
+  {
+   "confirmed_queue_count": 2,
+   "confirmed_group_count": 1,
+   "uncertain_queue_count": 0,
+   "staff_visible": 0,
+   "groups": [
+    {
+     "group_id": 2,
+     "party_size": 2,
+     "active_people": 2,
+     "dwell_seconds": 32.9
+    }
+   ],
+   "average_wait_seconds": 32.9,
+   "max_wait_seconds": 32.9,
+   "entries": 4,
+   "exits": 0,
+   "staff_crossings": 0,
+   "relinked_tracks": 0,
+   "camera_gaps": 0,
+   "classifier": "rule",
+   "calibration_required": false,
+   "t": 41.0,
+   "state": "running",
+   "expected_queue": 2
+  },
+  {
+   "confirmed_queue_count": 2,
+   "confirmed_group_count": 1,
+   "uncertain_queue_count": 0,
+   "staff_visible": 0,
+   "groups": [
+    {
+     "group_id": 2,
+     "party_size": 2,
+     "active_people": 2,
+     "dwell_seconds": 33.9
+    }
+   ],
+   "average_wait_seconds": 33.9,
+   "max_wait_seconds": 33.9,
+   "entries": 4,
+   "exits": 0,
+   "staff_crossings": 0,
+   "relinked_tracks": 0,
+   "camera_gaps": 0,
+   "classifier": "rule",
+   "calibration_required": false,
+   "t": 42.0,
+   "state": "running",
+   "expected_queue": 2
+  },
+  {
+   "confirmed_queue_count": 2,
+   "confirmed_group_count": 1,
+   "uncertain_queue_count": 0,
+   "staff_visible": 0,
+   "groups": [
+    {
+     "group_id": 2,
+     "party_size": 2,
+     "active_people": 2,
+     "dwell_seconds": 34.9
+    }
+   ],
+   "average_wait_seconds": 34.9,
+   "max_wait_seconds": 34.9,
+   "entries": 4,
+   "exits": 0,
+   "staff_crossings": 0,
+   "relinked_tracks": 0,
+   "camera_gaps": 0,
+   "classifier": "rule",
+   "calibration_required": false,
+   "t": 43.0,
+   "state": "running",
+   "expected_queue": 2
+  },
+  {
+   "confirmed_queue_count": 2,
+   "confirmed_group_count": 1,
+   "uncertain_queue_count": 0,
+   "staff_visible": 0,
+   "groups": [
+    {
+     "group_id": 2,
+     "party_size": 2,
+     "active_people": 2,
+     "dwell_seconds": 35.9
+    }
+   ],
+   "average_wait_seconds": 35.9,
+   "max_wait_seconds": 35.9,
+   "entries": 4,
+   "exits": 0,
+   "staff_crossings": 0,
+   "relinked_tracks": 0,
+   "camera_gaps": 0,
+   "classifier": "rule",
+   "calibration_required": false,
+   "t": 44.0,
+   "state": "running",
+   "expected_queue": 2
+  },
+  {
+   "confirmed_queue_count": 2,
+   "confirmed_group_count": 1,
+   "uncertain_queue_count": 0,
+   "staff_visible": 0,
+   "groups": [
+    {
+     "group_id": 2,
+     "party_size": 2,
+     "active_people": 2,
+     "dwell_seconds": 36.9
+    }
+   ],
+   "average_wait_seconds": 36.9,
+   "max_wait_seconds": 36.9,
+   "entries": 4,
+   "exits": 0,
+   "staff_crossings": 0,
+   "relinked_tracks": 0,
+   "camera_gaps": 0,
+   "classifier": "rule",
+   "calibration_required": false,
+   "t": 45.0,
+   "state": "running",
+   "expected_queue": 2
+  },
+  {
+   "confirmed_queue_count": 2,
+   "confirmed_group_count": 1,
+   "uncertain_queue_count": 0,
+   "staff_visible": 0,
+   "groups": [
+    {
+     "group_id": 2,
+     "party_size": 2,
+     "active_people": 2,
+     "dwell_seconds": 37.9
+    }
+   ],
+   "average_wait_seconds": 37.9,
+   "max_wait_seconds": 37.9,
+   "entries": 4,
+   "exits": 0,
+   "staff_crossings": 0,
+   "relinked_tracks": 0,
+   "camera_gaps": 0,
+   "classifier": "rule",
+   "calibration_required": false,
+   "t": 46.0,
+   "state": "running",
+   "expected_queue": 2
+  },
+  {
+   "confirmed_queue_count": 2,
+   "confirmed_group_count": 1,
+   "uncertain_queue_count": 0,
+   "staff_visible": 0,
+   "groups": [
+    {
+     "group_id": 2,
+     "party_size": 2,
+     "active_people": 2,
+     "dwell_seconds": 38.9
+    }
+   ],
+   "average_wait_seconds": 38.9,
+   "max_wait_seconds": 38.9,
+   "entries": 4,
+   "exits": 0,
+   "staff_crossings": 0,
+   "relinked_tracks": 0,
+   "camera_gaps": 0,
+   "classifier": "rule",
+   "calibration_required": false,
+   "t": 47.0,
+   "state": "running",
+   "expected_queue": 2
+  },
+  {
+   "confirmed_queue_count": 1,
+   "confirmed_group_count": 1,
+   "uncertain_queue_count": 0,
+   "staff_visible": 0,
+   "groups": [
+    {
+     "group_id": 2,
+     "party_size": 2,
+     "active_people": 1,
+     "dwell_seconds": 39.9
+    }
+   ],
+   "average_wait_seconds": 39.9,
+   "max_wait_seconds": 39.9,
+   "entries": 4,
+   "exits": 0,
+   "staff_crossings": 0,
+   "relinked_tracks": 0,
+   "camera_gaps": 0,
+   "classifier": "rule",
+   "calibration_required": false,
+   "t": 48.0,
+   "state": "running",
+   "expected_queue": 2
+  },
+  {
+   "confirmed_queue_count": 2,
+   "confirmed_group_count": 1,
+   "uncertain_queue_count": 0,
+   "staff_visible": 0,
+   "groups": [
+    {
+     "group_id": 2,
+     "party_size": 2,
+     "active_people": 2,
+     "dwell_seconds": 40.9
+    }
+   ],
+   "average_wait_seconds": 40.9,
+   "max_wait_seconds": 40.9,
+   "entries": 4,
+   "exits": 0,
+   "staff_crossings": 0,
+   "relinked_tracks": 0,
+   "camera_gaps": 0,
+   "classifier": "rule",
+   "calibration_required": false,
+   "t": 49.0,
+   "state": "running",
+   "expected_queue": 2
+  },
+  {
+   "confirmed_queue_count": 0,
+   "confirmed_group_count": 1,
+   "uncertain_queue_count": 0,
+   "staff_visible": 0,
+   "groups": [
+    {
+     "group_id": 2,
+     "party_size": 2,
+     "active_people": 2,
+     "dwell_seconds": 41.9
+    }
+   ],
+   "average_wait_seconds": 41.9,
+   "max_wait_seconds": 41.9,
+   "entries": 6,
+   "exits": 0,
+   "staff_crossings": 0,
+   "relinked_tracks": 0,
+   "camera_gaps": 0,
+   "classifier": "rule",
+   "calibration_required": false,
+   "t": 50.0,
+   "state": "running",
+   "expected_queue": 0
+  },
+  {
+   "confirmed_queue_count": 0,
+   "confirmed_group_count": 0,
+   "uncertain_queue_count": 0,
+   "staff_visible": 0,
+   "groups": [],
+   "average_wait_seconds": 0.0,
+   "max_wait_seconds": 0.0,
+   "entries": 6,
+   "exits": 0,
+   "staff_crossings": 0,
+   "relinked_tracks": 0,
+   "camera_gaps": 0,
+   "classifier": "rule",
+   "calibration_required": false,
+   "t": 51.0,
+   "state": "running",
+   "expected_queue": 0
+  },
+  {
+   "confirmed_queue_count": 0,
+   "confirmed_group_count": 0,
+   "uncertain_queue_count": 0,
+   "staff_visible": 0,
+   "groups": [],
+   "average_wait_seconds": 0.0,
+   "max_wait_seconds": 0.0,
+   "entries": 6,
+   "exits": 0,
+   "staff_crossings": 0,
+   "relinked_tracks": 0,
+   "camera_gaps": 0,
+   "classifier": "rule",
+   "calibration_required": false,
+   "t": 52.0,
+   "state": "running",
+   "expected_queue": 0
+  },
+  {
+   "confirmed_queue_count": 0,
+   "confirmed_group_count": 0,
+   "uncertain_queue_count": 0,
+   "staff_visible": 0,
+   "groups": [],
+   "average_wait_seconds": 0.0,
+   "max_wait_seconds": 0.0,
+   "entries": 6,
+   "exits": 0,
+   "staff_crossings": 0,
+   "relinked_tracks": 0,
+   "camera_gaps": 0,
+   "classifier": "rule",
+   "calibration_required": false,
+   "t": 53.0,
+   "state": "running",
+   "expected_queue": 0
+  },
+  {
+   "confirmed_queue_count": 0,
+   "confirmed_group_count": 0,
+   "uncertain_queue_count": 0,
+   "staff_visible": 0,
+   "groups": [],
+   "average_wait_seconds": 0.0,
+   "max_wait_seconds": 0.0,
+   "entries": 6,
+   "exits": 0,
+   "staff_crossings": 0,
+   "relinked_tracks": 0,
+   "camera_gaps": 0,
+   "classifier": "rule",
+   "calibration_required": false,
+   "t": 54.0,
+   "state": "running",
+   "expected_queue": 0
+  },
+  {
+   "confirmed_queue_count": 0,
+   "confirmed_group_count": 0,
+   "uncertain_queue_count": 0,
+   "staff_visible": 0,
+   "groups": [],
+   "average_wait_seconds": 0.0,
+   "max_wait_seconds": 0.0,
+   "entries": 6,
+   "exits": 0,
+   "staff_crossings": 0,
+   "relinked_tracks": 0,
+   "camera_gaps": 0,
+   "classifier": "rule",
+   "calibration_required": false,
+   "t": 55.0,
+   "state": "running",
+   "expected_queue": 0
+  },
+  {
+   "confirmed_queue_count": 0,
+   "confirmed_group_count": 0,
+   "uncertain_queue_count": 0,
+   "staff_visible": 0,
+   "groups": [],
+   "average_wait_seconds": 0.0,
+   "max_wait_seconds": 0.0,
+   "entries": 6,
+   "exits": 0,
+   "staff_crossings": 0,
+   "relinked_tracks": 0,
+   "camera_gaps": 0,
+   "classifier": "rule",
+   "calibration_required": false,
+   "t": 56.0,
+   "state": "running",
+   "expected_queue": 0
+  },
+  {
+   "confirmed_queue_count": 0,
+   "confirmed_group_count": 0,
+   "uncertain_queue_count": 0,
+   "staff_visible": 0,
+   "groups": [],
+   "average_wait_seconds": 0.0,
+   "max_wait_seconds": 0.0,
+   "entries": 6,
+   "exits": 0,
+   "staff_crossings": 0,
+   "relinked_tracks": 0,
+   "camera_gaps": 0,
+   "classifier": "rule",
+   "calibration_required": false,
+   "t": 57.0,
+   "state": "running",
+   "expected_queue": 0
+  },
+  {
+   "confirmed_queue_count": 0,
+   "confirmed_group_count": 0,
+   "uncertain_queue_count": 0,
+   "staff_visible": 0,
+   "groups": [],
+   "average_wait_seconds": 0.0,
+   "max_wait_seconds": 0.0,
+   "entries": 6,
+   "exits": 0,
+   "staff_crossings": 0,
+   "relinked_tracks": 0,
+   "camera_gaps": 0,
+   "classifier": "rule",
+   "calibration_required": false,
+   "t": 58.0,
+   "state": "running",
+   "expected_queue": 0
+  },
+  {
+   "confirmed_queue_count": 0,
+   "confirmed_group_count": 0,
+   "uncertain_queue_count": 0,
+   "staff_visible": 0,
+   "groups": [],
+   "average_wait_seconds": 0.0,
+   "max_wait_seconds": 0.0,
+   "entries": 6,
+   "exits": 0,
+   "staff_crossings": 0,
+   "relinked_tracks": 0,
+   "camera_gaps": 0,
+   "classifier": "rule",
+   "calibration_required": false,
+   "t": 59.0,
+   "state": "running",
+   "expected_queue": 0
+  },
+  {
+   "confirmed_queue_count": 0,
+   "confirmed_group_count": 0,
+   "uncertain_queue_count": 0,
+   "staff_visible": 0,
+   "groups": [],
+   "average_wait_seconds": 0.0,
+   "max_wait_seconds": 0.0,
+   "entries": 6,
+   "exits": 0,
+   "staff_crossings": 0,
+   "relinked_tracks": 0,
+   "camera_gaps": 0,
+   "classifier": "rule",
+   "calibration_required": false,
+   "t": 60.0,
+   "state": "running",
+   "expected_queue": 0
+  }
+ ],
+ "events": [
+  {
+   "t": 30.0,
+   "table_id": "T-01",
+   "event": "table_freed",
+   "next_state": "needs_cleaning"
+  },
+  {
+   "t": 31.5,
+   "table_id": "T-01",
+   "event": "marked_ready"
+  },
+  {
+   "group_id": 1,
+   "party_size": 4,
+   "wait_seconds": 35.7,
+   "outcome": "seated",
+   "started_at": 2.3,
+   "ended_at": 38.0,
+   "t": 40.0,
+   "event": "group_closed"
+  },
+  {
+   "t": 44.0,
+   "table_id": "T-02",
+   "event": "table_freed",
+   "next_state": "needs_cleaning"
+  },
+  {
+   "group_id": 2,
+   "party_size": 2,
+   "wait_seconds": 42.7,
+   "outcome": "seated",
+   "started_at": 8.1,
+   "ended_at": 50.8,
+   "t": 52.8,
+   "event": "group_closed"
+  }
+ ]
+}

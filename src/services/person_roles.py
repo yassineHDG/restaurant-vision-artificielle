@@ -10,6 +10,46 @@ import numpy as np
 from ultralytics.trackers.byte_tracker import BYTETracker
 from ultralytics.utils import IterableSimpleNamespace
 
+from config import settings
+
+TRACKER_TYPES = ("bytetrack", "botsort")
+
+
+def build_tracker(frame_rate: float, tracker_type: str | None = None, reid_model: str | None = None):
+    """Create a ByteTrack or BoT-SORT tracker with the project's thresholds.
+
+    BoT-SORT runs without global motion compensation (fixed CCTV camera). When
+    ``reid_model`` is set (e.g. ``yolo11n-cls.pt``) appearance embeddings are used
+    to re-associate people after occlusions, which reduces ID switches.
+    """
+    tracker_type = (tracker_type or settings.TRACKER_TYPE or "bytetrack").lower()
+    if tracker_type not in TRACKER_TYPES:
+        raise ValueError(f"TRACKER_TYPE must be one of {TRACKER_TYPES}, got {tracker_type!r}")
+    common = dict(
+        track_high_thresh=0.25,
+        track_low_thresh=0.10,
+        new_track_thresh=0.25,
+        track_buffer=max(15, int(frame_rate * 3)),
+        match_thresh=0.80,
+        fuse_score=True,
+    )
+    if tracker_type == "bytetrack":
+        return BYTETracker(IterableSimpleNamespace(tracker_type="bytetrack", **common))
+    from ultralytics.trackers.bot_sort import BOTSORT
+
+    reid_model = settings.TRACKER_REID_MODEL if reid_model is None else reid_model
+    args = IterableSimpleNamespace(
+        tracker_type="botsort",
+        **common,
+        gmc_method="none",
+        proximity_thresh=0.5,
+        appearance_thresh=0.8,
+        with_reid=bool(reid_model),
+        model=reid_model or "auto",
+        device=settings.DEVICE if settings.DEVICE.startswith("cuda") else None,
+    )
+    return BOTSORT(args)
+
 
 @dataclass
 class RoleHistory:
@@ -28,17 +68,10 @@ class PersonRoleTracker:
         hsv_lower=(80, 80, 60),
         hsv_upper=(110, 255, 255),
         minimum_ratio=0.025,
+        tracker_type: str | None = None,
+        reid_model: str | None = None,
     ):
-        args = IterableSimpleNamespace(
-            tracker_type="bytetrack",
-            track_high_thresh=0.25,
-            track_low_thresh=0.10,
-            new_track_thresh=0.25,
-            track_buffer=max(15, int(frame_rate * 3)),
-            match_thresh=0.80,
-            fuse_score=True,
-        )
-        self.tracker = BYTETracker(args)
+        self.tracker = build_tracker(frame_rate, tracker_type, reid_model)
         self.hsv_lower = np.array(hsv_lower, dtype=np.uint8)
         self.hsv_upper = np.array(hsv_upper, dtype=np.uint8)
         self.minimum_ratio = float(minimum_ratio)
@@ -52,9 +85,13 @@ class PersonRoleTracker:
         if x2 <= x1 or y2 <= y1:
             return False, 0.0
         person_height = y2 - y1
+        person_width = x2 - x1
+        # central torso only: the box sides mostly contain background (shop front,
+        # vehicles) whose colour can match the apron hue
+        margin = int(person_width * settings.STAFF_MARKER_SIDE_MARGIN)
         torso = frame[
             y1 + int(person_height * 0.18) : y1 + int(person_height * 0.72),
-            x1:x2,
+            x1 + margin : max(x1 + margin + 1, x2 - margin),
         ]
         if torso.size == 0:
             return False, 0.0
@@ -117,8 +154,13 @@ class PersonRoleTracker:
             history.observations.append(marker or model_staff)
             history.last_seen = video_time
             votes = sum(history.observations)
-            required = max(2, int(np.ceil(len(history.observations) * 0.35)))
-            role = "staff" if votes >= required else "unknown"
+            observed = len(history.observations)
+            required = max(2, int(np.ceil(observed * settings.STAFF_VOTE_RATIO)))
+            role = (
+                "staff"
+                if observed >= settings.STAFF_MIN_OBSERVATIONS and votes >= required
+                else "unknown"
+            )
             active.append(
                 {
                     "track_id": track_id,

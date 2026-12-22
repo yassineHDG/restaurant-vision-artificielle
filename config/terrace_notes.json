@@ -1,0 +1,7 @@
+{
+  "_doc": "Checked by eye. skip_before: seconds ignored at the start. people: persons who stay still for the whole clip (pixels, 1280x720).",
+  "dining-live-20261129-1458-full": {
+    "skip_before": 50,
+    "people": [[334, 203, 369, 236]]
+  }
+}

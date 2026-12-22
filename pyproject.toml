@@ -6,9 +6,11 @@ requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.151.0",
     "lap>=0.5.13",
+    "motmetrics>=1.4.0",
     "numpy>=2.4.6",
     "opencv-python>=5.0.0.93",
     "pydantic-settings>=2.16.0",
+    "scikit-learn>=1.5.0",
     "supervision>=0.31.0",
     "torch==2.14.1",
     "torchvision==0.29.1",

@@ -148,6 +148,7 @@ def resolve_camera_sources(config: dict) -> list[dict]:
                 calibration_source = str(PROJECT_ROOT / calibration_path)
         calibration_required = bool(
             source and calibration_source and str(source) != calibration_source
+            and not _is_recording_of_live(source, item, calibration_source)
         )
         item["calibration_required"] = calibration_required
         if calibration_required:
@@ -159,6 +160,16 @@ def resolve_camera_sources(config: dict) -> list[dict]:
         item["active"] = bool(item.get("enabled", True) and source)
         resolved.append(item)
     return resolved
+
+
+def _is_recording_of_live(source: str, camera: dict, calibration_source: str) -> bool:
+    """scripts/record_live.py saves the calibrated live stream of a camera as
+    videos/raw/<role>-live-<date>[-full].mp4: same viewpoint, so the saved
+    polygons still apply."""
+    if "://" not in calibration_source or "://" in str(source):
+        return False
+    name = Path(str(source)).name
+    return name.startswith(f"{camera.get('role', camera.get('id', ''))}-live-") and name.endswith(".mp4")
 
 
 def scale_points(points: list[list[float]], width: int, height: int):

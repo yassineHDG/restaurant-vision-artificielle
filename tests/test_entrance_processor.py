@@ -41,7 +41,8 @@ class EntranceProcessorTests(unittest.TestCase):
                     "interior_polygon": [],
                     "entry_line": [[0.5, 0], [0.5, 1]],
                 }
-            }
+            },
+            classifier=False,
         )
         self.frame = np.zeros((100, 100, 3), dtype=np.uint8)
 
@@ -81,9 +82,14 @@ class EntranceProcessorTests(unittest.TestCase):
         self.assertEqual(active["confirmed_group_count"], 1)
         self.assertEqual(active["average_wait_seconds"], 3.5)
         tracker.people = []
-        _, completed = self.processor.process_result(self.frame, None, 6.0)
-        self.assertEqual(len(completed["completed_groups"]), 1)
-        self.assertEqual(completed["completed_groups"][0]["party_size"], 1)
+        # A continuous stream of empty frames: a single frame after a long pause would
+        # be treated as a camera cut (see test_camera_gap_keeps_the_group_open).
+        closed = []
+        for empty_time in (4.5, 5.0, 5.5, 6.0):
+            _, stats = self.processor.process_result(self.frame, None, empty_time)
+            closed.extend(stats["completed_groups"])
+        self.assertEqual(len(closed), 1)
+        self.assertEqual(closed[0]["party_size"], 1)
         _, next_frame = self.processor.process_result(self.frame, None, 7.0)
         self.assertEqual(next_frame["completed_groups"], [])
 
