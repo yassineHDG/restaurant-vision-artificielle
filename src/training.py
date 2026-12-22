@@ -120,6 +120,16 @@ def require_cuda(device: str) -> None:
         raise RuntimeError("L'entraînement exige CUDA. Exécutez Test-GpuPython avant de continuer.")
 
 
+def _load_extra(value: str) -> dict:
+    """``--extra`` is inline JSON or the path of a JSON file (safer in PowerShell)."""
+    if not value:
+        return {}
+    candidate = Path(value)
+    if candidate.suffix == ".json" and candidate.exists():
+        return json.loads(candidate.read_text(encoding="utf-8"))
+    return json.loads(value)
+
+
 def train_models(args, report: dict) -> list[dict]:
     assert_training_ready(report)
     require_cuda(args.device)
@@ -128,9 +138,10 @@ def train_models(args, report: dict) -> list[dict]:
     results = []
     for model_name in [item.strip() for item in args.models.split(",") if item.strip()]:
         stem = Path(model_name).stem
-        run_name = f"roles-{stem}-seed{args.seed}"
+        run_name = f"roles-{stem}-seed{args.seed}{getattr(args, 'name_suffix', '')}"
+        extra = _load_extra(getattr(args, "extra", ""))
         model = YOLO(model_name)
-        model.train(
+        train_kwargs = dict(
             data=str(Path(args.data).resolve()),
             epochs=args.epochs,
             imgsz=args.imgsz,
@@ -146,6 +157,8 @@ def train_models(args, report: dict) -> list[dict]:
             plots=True,
             verbose=True,
         )
+        train_kwargs.update(extra)  # --extra overrides the defaults above
+        model.train(**train_kwargs)
         best = Path(model.trainer.best).resolve()
         metrics = YOLO(str(best)).val(
             data=str(Path(args.data).resolve()), split="test", device=args.device
@@ -165,6 +178,8 @@ def train_models(args, report: dict) -> list[dict]:
         "epochs": args.epochs,
         "imgsz": args.imgsz,
         "seed": args.seed,
+        "batch": args.batch,
+        "extra": _load_extra(getattr(args, "extra", "")),
         "results": results,
     }
     manifest_path = project / f"experiment-{datetime.now().strftime('%Y%m%d-%H%M%S')}.json"
@@ -203,6 +218,12 @@ def parser() -> argparse.ArgumentParser:
     train.add_argument("--seed", type=int, default=42)
     train.add_argument("--device", default="cuda:0")
     train.add_argument("--project", default=str(PROJECT_ROOT / "runs" / "roles"))
+    train.add_argument(
+        "--extra",
+        default="{}",
+        help="extra Ultralytics train arguments: inline JSON or a .json file (config/roles_train_3090.json)",
+    )
+    train.add_argument("--name-suffix", default="", help="appended to the run name")
     validation = commands.add_parser("evaluate", help="Evaluate one model on the held-out test set")
     validation.add_argument("--data", default=str(DEFAULT_DATA))
     validation.add_argument("--weights", required=True)

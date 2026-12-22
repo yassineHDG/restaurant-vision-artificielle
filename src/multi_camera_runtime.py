@@ -23,9 +23,10 @@ import torch
 from ultralytics import YOLO
 
 from cameras import load_camera_config, resolve_camera_sources
-from config import settings
+from config import PROJECT_ROOT, settings
 from dashboard import RestaurantDashboard
 from operations_config import OperationsSettings, load_operations_settings
+from services.detectors import live_confidence
 from services.entrance_processor import EntranceProcessor
 from services.operations_service import OperationsService
 from services.video_processor import VideoProcessor
@@ -253,8 +254,12 @@ class MultiCameraRuntime:
             camera["id"]: FrameMailbox(self.operations_settings.stream_jpeg_quality)
             for camera in self.cameras
         }
+        self.replays: dict = {}
         self.raw_frames: dict[str, np.ndarray] = {}
         self.model = None
+        self.detectors: dict = {}
+        self.active_detector = "yolo"
+        self.detector_error = None
         self.role_model = None
         self.dining_processor = None
         self.entrance_processor = None
@@ -329,6 +334,8 @@ class MultiCameraRuntime:
                 "configured_input_size": settings.IMGSZ,
                 "input_size": settings.IMGSZ,
                 "resolution_adjustment": None,
+                "detector": (settings.DETECTOR or "yolo").lower(),
+                "detector_ms": {},
             },
             "cameras": {
                 camera["id"]: {
@@ -372,7 +379,19 @@ class MultiCameraRuntime:
         active = [camera for camera in self.cameras if camera["active"]]
         if not active:
             raise RuntimeError("No camera source is configured")
-        self.model = YOLO(settings.MODEL_PATH)
+        from services.detectors import usable_yolo_path
+
+        self.model = YOLO(usable_yolo_path(settings.MODEL_PATH))
+        self.detectors = {"yolo": self.model}
+        if self._frcnn_available():
+            try:
+                self._load_frcnn()
+            except Exception as exc:  # a broken checkpoint must not stop the site
+                self.detector_error = f"{type(exc).__name__}: {exc}"
+        wanted = (settings.DETECTOR or "yolo").lower()
+        self.active_detector = wanted if wanted in self.detectors else "yolo"
+        with self.lock:
+            self.status["performance"]["detector"] = self.active_detector
         if settings.ROLE_MODEL_PATH:
             self.role_model = YOLO(settings.ROLE_MODEL_PATH)
         dining = next(camera for camera in self.cameras if camera["role"] == "dining")
@@ -426,6 +445,7 @@ class MultiCameraRuntime:
             warmup_seconds = time.perf_counter() - warmup_started
             if self.stop_event.is_set():
                 return
+            self._start_replays()
             for camera in self.active_cameras:
                 reader = CameraReader(
                     camera,
@@ -447,9 +467,11 @@ class MultiCameraRuntime:
                     self.stop_event.wait(0.005)
                     continue
                 started = time.perf_counter()
-                results = self.model.predict(
+                detector_name = self.active_detector
+                detector = self.detectors.get(detector_name, self.model)
+                results = detector.predict(
                     [packet.frame for packet in packets],
-                    conf=settings.CONF,
+                    conf=live_confidence(detector, settings.CONF),
                     iou=settings.IOU,
                     imgsz=self.current_imgsz,
                     device=settings.DEVICE,
@@ -468,7 +490,10 @@ class MultiCameraRuntime:
                     if self.role_model is not None
                     else [None] * len(packets)
                 )
+                if settings.ENTRANCE_ROI_ZOOM:
+                    results = self._zoom_entrance_queue(packets, list(results), detector)
                 elapsed = time.perf_counter() - started
+                self._record_detector_time(detector_name, elapsed / len(packets))
                 self.inference_seconds += elapsed
                 self.analyzed_frames += len(packets)
                 for packet, result, role_result in zip(packets, results, role_results):
@@ -492,6 +517,8 @@ class MultiCameraRuntime:
                     if settings.RESIZE_VIDEO:
                         frame = resize_frame(frame, settings.VIDEO_WIDTH)
                     self.mailboxes[packet.camera_id].publish(frame)
+                    if packet.camera_id in self.replays:
+                        self.replays[packet.camera_id].add(frame, detector_name)
                     self._update_camera_status(packet)
                 now = time.monotonic()
                 self.analysis_times.extend([now] * len(packets))
@@ -519,6 +546,49 @@ class MultiCameraRuntime:
                     mailbox.finish()
                 self._write_benchmark()
 
+    def _start_replays(self):
+        """Rewind buffers (services/replay.py); a disk problem only disables them."""
+        if settings.REPLAY_MINUTES <= 0:
+            return
+        from services.replay import ReplayRecorder
+
+        root = Path(settings.REPLAY_DIR)
+        root = root if root.is_absolute() else PROJECT_ROOT / root
+        for camera in self.active_cameras:
+            try:
+                self.replays[camera["id"]] = ReplayRecorder(
+                    root / camera["id"], settings.REPLAY_MINUTES, settings.REPLAY_FPS)
+            except OSError as exc:
+                print(f"Retour en arrière indisponible ({camera['id']}): {exc}", flush=True)
+
+    def _zoom_entrance_queue(self, packets, results, detector=None):
+        """Re-detect the entrance queue zone on an upscaled crop and merge the boxes."""
+        from services.roi_detection import merged_result, queue_crop
+
+        jobs = []
+        for index, packet in enumerate(packets):
+            camera = next(item for item in self.cameras if item["id"] == packet.camera_id)
+            if camera["role"] != "entrance":
+                continue
+            height, width = packet.frame.shape[:2]
+            box = queue_crop(camera.get("regions", {}), width, height)
+            if box is not None:
+                jobs.append((index, box, packet.frame[box[1]:box[3], box[0]:box[2]]))
+        if not jobs:
+            return results
+        crop_results = (detector or self.model).predict(
+            [crop for _, _, crop in jobs],
+            conf=live_confidence(detector or self.model, settings.CONF),
+            iou=settings.IOU,
+            imgsz=self.current_imgsz,
+            device=settings.DEVICE,
+            quantize=16 if settings.HALF_PRECISION else None,
+            verbose=False,
+        )
+        for (index, box, _), crop_result in zip(jobs, crop_results):
+            results[index] = merged_result(results[index], crop_result, box, packets[index].frame.shape[:2])
+        return results
+
     def _warmup_model(self):
         """Compile and initialize CUDA kernels before any video reader advances."""
         # A single image is enough to compile CUDA kernels. Warming up with a
@@ -535,6 +605,9 @@ class MultiCameraRuntime:
             quantize=16 if settings.HALF_PRECISION else None,
             verbose=False,
         )
+        for name, detector in self.detectors.items():
+            if name != "yolo":
+                detector.predict([dummy], conf=settings.CONF)
         if self.role_model is not None:
             self.role_model.predict(
                 [dummy for _ in range(max(1, batch_size))],
@@ -674,6 +747,13 @@ class MultiCameraRuntime:
         effective_fps = self.analyzed_frames / elapsed
         if effective_fps >= required_total_fps * 0.95:
             return
+        # Only a slow *model* justifies a smaller input. When the GPU itself runs well
+        # above the target, the shortfall comes from the sources (live streams starting,
+        # reconnecting): lowering the resolution would lose accuracy for nothing.
+        if self.inference_seconds > 0:
+            model_fps = self.analyzed_frames / self.inference_seconds
+            if model_fps >= required_total_fps * 1.2:
+                return
         previous = self.current_imgsz
         self.current_imgsz = 512
         self.resolution_adjusted = True
@@ -716,6 +796,62 @@ class MultiCameraRuntime:
             temporary = benchmark_path.with_suffix(".tmp")
             temporary.write_text(serialized, encoding="utf-8")
             temporary.replace(benchmark_path)
+
+    # ----------------------------------------------------------- detectors
+    @staticmethod
+    def _frcnn_path() -> Path:
+        path = Path(settings.FRCNN_MODEL_PATH)
+        return path if path.is_absolute() else Path(__file__).resolve().parent.parent / path
+
+    def _frcnn_available(self) -> bool:
+        return bool(settings.FRCNN_MODEL_PATH) and self._frcnn_path().is_file()
+
+    def _load_frcnn(self):
+        from services.detectors import FasterRCNNDetector
+
+        detector = FasterRCNNDetector(self._frcnn_path(), device=settings.DEVICE,
+                                      half=settings.HALF_PRECISION)
+        self.detectors["frcnn"] = detector
+        self.detector_error = None
+        return detector
+
+    def _record_detector_time(self, name: str, seconds_per_frame: float) -> None:
+        with self.lock:
+            timings = self.status["performance"].setdefault("detector_ms", {})
+            previous = timings.get(name)
+            value = seconds_per_frame * 1000.0
+            timings[name] = round(value if previous is None else 0.9 * previous + 0.1 * value, 2)
+
+    def get_detectors(self) -> dict:
+        from services.detectors import DETECTOR_LABELS
+
+        with self.lock:
+            timings = dict(self.status["performance"].get("detector_ms", {}))
+        frcnn_ready = "frcnn" in self.detectors or self._frcnn_available()
+        return {
+            "active": self.active_detector,
+            "error": self.detector_error,
+            "detectors": [
+                {"id": "yolo", "label": DETECTOR_LABELS["yolo"], "ready": True,
+                 "path": settings.MODEL_PATH, "ms_per_frame": timings.get("yolo")},
+                {"id": "frcnn", "label": DETECTOR_LABELS["frcnn"], "ready": frcnn_ready,
+                 "path": settings.FRCNN_MODEL_PATH, "ms_per_frame": timings.get("frcnn")},
+            ],
+        }
+
+    def set_detector(self, name: str) -> dict:
+        name = (name or "").lower()
+        if name not in ("yolo", "frcnn"):
+            raise ValueError(f"Unknown detector {name!r}")
+        if name == "frcnn" and "frcnn" not in self.detectors:
+            if not self._frcnn_available():
+                raise FileNotFoundError(
+                    f"{settings.FRCNN_MODEL_PATH} introuvable: lancez ENTRAINER_FASTER_RCNN.bat")
+            self._load_frcnn()
+        self.active_detector = name
+        with self.lock:
+            self.status["performance"]["detector"] = name
+        return self.get_detectors()
 
     def get_status(self):
         self._refresh_camera_health()
@@ -837,3 +973,5 @@ class MultiCameraRuntime:
                 reader.thread.join(timeout=3)
         if self.thread and self.thread.is_alive():
             self.thread.join(timeout=10)
+        for replay in self.replays.values():
+            replay.close()

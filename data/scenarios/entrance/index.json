@@ -1,0 +1,58 @@
+[
+  {
+    "name": "groupe_attend",
+    "file": "groupe_attend.json",
+    "description": "Un groupe de 3 attend ~45 s puis entre. Deux passants sur le trottoir.",
+    "duration": 70.0,
+    "groups": 1,
+    "queue_timeline": "groupe_attend.queue.json"
+  },
+  {
+    "name": "passant_traverse",
+    "file": "passant_traverse.json",
+    "description": "Cinq passants dont un qui coupe la zone de file, un lent dans la zone et un qui s'arrête devant la vitrine hors file. La file confirmée doit rester à 0.",
+    "duration": 45.0,
+    "groups": 0,
+    "queue_timeline": "passant_traverse.queue.json"
+  },
+  {
+    "name": "camera_deconnectee",
+    "file": "camera_deconnectee.json",
+    "description": "Un groupe de 2 attend; la caméra est coupée 6 s (25-31 s). Après la coupure le tracker repart avec de nouveaux identifiants.",
+    "duration": 70.0,
+    "groups": 1,
+    "queue_timeline": "camera_deconnectee.queue.json"
+  },
+  {
+    "name": "table_se_libere",
+    "file": "table_se_libere.json",
+    "description": "Deux groupes (4 et 2) attendent. La table T-01 se libère à 30 s; le groupe de 4 entre vers 33 s, le groupe de 2 vers 46 s.",
+    "duration": 60.0,
+    "groups": 2,
+    "queue_timeline": "table_se_libere.queue.json"
+  },
+  {
+    "name": "staff_dans_la_file",
+    "file": "staff_dans_la_file.json",
+    "description": "Un employé sort, reste 6 s dans la zone de file puis rentre. Il ne doit jamais être compté dans la file ni dans les entrées.",
+    "duration": 45.0,
+    "groups": 1,
+    "queue_timeline": "staff_dans_la_file.queue.json"
+  },
+  {
+    "name": "abandon_et_entree_directe",
+    "file": "abandon_et_entree_directe.json",
+    "description": "Un groupe abandonne après 25 s; deux clients entrent directement sans attendre.",
+    "duration": 55.0,
+    "groups": 1,
+    "queue_timeline": "abandon_et_entree_directe.queue.json"
+  },
+  {
+    "name": "changement_identifiant",
+    "file": "changement_identifiant.json",
+    "description": "Le tracker change l'identifiant d'une personne pendant l'attente; le temps d'attente ne doit pas repartir de zéro.",
+    "duration": 60.0,
+    "groups": 1,
+    "queue_timeline": "changement_identifiant.queue.json"
+  }
+]

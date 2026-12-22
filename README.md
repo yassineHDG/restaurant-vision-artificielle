@@ -20,6 +20,15 @@ On Windows, an isolated Python 3.12 run can supply timezone data without install
 uv run --no-project --python 3.12 --with tzdata python -m src.simulation --days 90 --seed 42 --output data/simulation/my-first-dataset
 ```
 
+Entrance camera validation, tracker comparison, trajectory classifier, TensorRT and
+two-stream benchmarks: see [ENTRANCE.md](ENTRANCE.md).
+
+Final state of the project, results and limits: [RAPPORT_FINAL.md](RAPPORT_FINAL.md) (French),
+demo script: [DEMO.md](DEMO.md). Added in the last phase: the **dynamic queue limit**
+(`src/services/queue_limit.py`), a second detector trained by the team
+([DETECTEUR_FASTER_RCNN.md](DETECTEUR_FASTER_RCNN.md)), a per-table counting tool
+(`scripts/dining_ground_truth.py`) and simulated history for the demo (`scripts/seed_history.py`).
+
 Use one command and a new output directory for each dataset. See [SIMULATION.md](SIMULATION.md)
 for configuration, file schemas, tests, and training guidance, [PROJECT_PLAN.md](PROJECT_PLAN.md)
 for the technical scope, and [ROADMAP.md](ROADMAP.md) for the project phases. These datasets are
@@ -50,7 +59,7 @@ Watch the full demonstration on YouTube:
   distinguish `staff`, `customer`, and `unknown`. A person becomes confirmed in the queue after
   three seconds; fast passersby and staff are excluded.
 - **Semi-automatic calibration** — `/calibration` stores normalized per-camera zones in
-  `config/cameras.json`; `src/calibration.py` can propose table polygons with YOLO Seg.
+  `config/cameras.json`; the calibration page (or `src/calibration.py`) can propose table polygons.
 - **Strict CUDA execution** — production inference refuses to start when CUDA is unavailable. The
   runtime reports GPU, VRAM, current FPS, ETA, lag, dropped frames, and automatic 640→512 fallback.
 - **Background processing** — browser refreshes never restart inference. At end-of-video, the last

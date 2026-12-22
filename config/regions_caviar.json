@@ -1,0 +1,8 @@
+{
+  "description": "CAVIAR corridor: the whole frame is treated as a waiting zone, so 'confirmed' means 'person standing still for >= QUEUE_DWELL_SECONDS'. Used to measure tracking and passerby/waiting separation, not restaurant zones.",
+  "queue_polygon": [[0.01, 0.01], [0.99, 0.01], [0.99, 0.99], [0.01, 0.99]],
+  "transit_polygon": [],
+  "interior_polygon": [],
+  "entry_line": [],
+  "tables": []
+}

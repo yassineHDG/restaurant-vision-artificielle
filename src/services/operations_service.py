@@ -18,6 +18,7 @@ from database.repository import (
     update_table_visit_max,
 )
 from operations_config import OperationsSettings, load_operations_settings
+from services.queue_limit import compute_queue_limit
 
 
 TABLE_STATES = {"free", "occupied", "needs_cleaning", "ready"}
@@ -54,6 +55,7 @@ class OperationsService:
             "max_wait_seconds": 0.0,
             "staff_visible": 0,
         }
+        self.queue_groups: list[dict] = []
         self.dining_staff_visible = 0
         self.last_video_time = 0.0
         self._last_snapshot_time = float("-inf")
@@ -64,6 +66,7 @@ class OperationsService:
             close_open_table_visits()
             self.alerts.clear()
             self.recent_alerts.clear()
+            self.queue_groups = []
             self.last_video_time = 0.0
             self._last_snapshot_time = float("-inf")
             default = self.settings.default_dining_minutes * 60
@@ -189,6 +192,27 @@ class OperationsService:
                 max_wait_seconds=float(queue_stats.get("max_wait_seconds", 0)),
                 staff_visible=int(queue_stats.get("staff_visible", 0)),
             )
+            confirmed = self.queue["confirmed_group_count"]
+            groups = sorted(queue_stats.get("groups") or self._groups_from_tracks(queue_stats),
+                            key=lambda g: -float(g.get("dwell_seconds") or 0.0))
+            self.queue_groups = [
+                {"group_id": g.get("group_id"), "party_size": int(g.get("party_size") or 1),
+                 "dwell_seconds": float(g.get("dwell_seconds") or 0.0)}
+                for g in groups[:confirmed]
+            ]
+            limit = self._queue_limit()
+            if limit["over_limit_people"] > 0:
+                self._open_alert(
+                    alert_id="queue:limit",
+                    kind="queue_limit",
+                    severity="warning",
+                    title="File au-delà de la limite dynamique",
+                    message=limit["message"],
+                    video_time=video_time,
+                )
+            else:
+                self._resolve_alert("queue:limit", video_time)
+
             count = self.queue["confirmed_queue_count"]
             if count >= self.settings.queue_alert_people:
                 self._open_alert(
@@ -281,6 +305,7 @@ class OperationsService:
                 ),
                 "recent_alerts": list(deepcopy(self.recent_alerts)),
                 "tables": table_snapshot,
+                "queue_limit": self._queue_limit(table_snapshot),
                 "settings": self.settings.model_dump(),
             }
 
@@ -304,6 +329,42 @@ class OperationsService:
                 "expected_visit_seconds": round(expected, 2),
             }
         return result
+
+    @staticmethod
+    def _groups_from_tracks(queue_stats: dict) -> list[dict]:
+        """Rebuild waiting groups for sources that only report people (dashboard demo)."""
+        groups: dict = {}
+        for track in queue_stats.get("tracks", []):
+            if track.get("queue_state") != "confirmed":
+                continue
+            key = track.get("group_id")
+            key = f"track-{track.get('track_id')}" if key is None else key
+            group = groups.setdefault(key, {"group_id": key, "party_size": 0, "dwell_seconds": 0.0})
+            group["party_size"] += 1
+            group["dwell_seconds"] = max(group["dwell_seconds"], float(track.get("dwell_seconds") or 0.0))
+        return list(groups.values())
+
+    def _queue_limit(self, snapshot: dict | None = None) -> dict:
+        snapshot = snapshot or self._table_snapshot()
+        tables = []
+        for table_id, table in self.tables.items():
+            cleaning_since = table.get("cleaning_since")
+            tables.append({
+                "id": table_id,
+                "capacity": table["capacity"],
+                "state": table["state"],
+                "predicted_release_seconds": snapshot[table_id]["predicted_release_seconds"],
+                "cleaning_elapsed_seconds": (
+                    max(0.0, self.last_video_time - float(cleaning_since))
+                    if cleaning_since is not None else 0.0
+                ),
+            })
+        return compute_queue_limit(
+            tables,
+            self.queue_groups,
+            horizon_seconds=self.settings.queue_limit_horizon_minutes * 60,
+            cleaning_seconds=self.settings.expected_cleaning_minutes * 60,
+        )
 
     def _estimated_wait(self) -> float:
         available = sum(

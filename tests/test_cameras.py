@@ -73,6 +73,18 @@ class CameraConfigTests(unittest.TestCase):
         self.assertEqual(resolved[0]["regions"]["tables"], [])
         self.assertEqual(config["cameras"][0]["regions"]["tables"][0]["id"], "T-01")
 
+    def test_recording_of_the_calibrated_live_keeps_table_geometry(self):
+        config = camera_config()
+        dining = config["cameras"][0]
+        dining["source_setting"] = "DINING_VIDEO_PATH"
+        dining["calibration_source"] = "https://www.youtube.com/watch?v=live"
+        for name, expected in (("dining-live-20261220-1300-full.mp4", False),
+                               ("other-room.mp4", True)):
+            with patch("cameras.settings", SimpleNamespace(DINING_VIDEO_PATH=f"videos/raw/{name}")):
+                resolved = resolve_camera_sources(config)
+            self.assertEqual(resolved[0]["calibration_required"], expected, name)
+            self.assertEqual(bool(resolved[0]["regions"]["tables"]), not expected, name)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

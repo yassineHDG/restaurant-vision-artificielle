@@ -22,6 +22,8 @@ class OperationsSettings(BaseModel):
     cleaning_alert_seconds: float = Field(180, ge=0, le=7200)
     default_dining_minutes: float = Field(45, ge=5, le=240)
     queue_group_join_seconds: float = Field(3, ge=0, le=30)
+    queue_limit_horizon_minutes: float = Field(15, ge=1, le=120)
+    expected_cleaning_minutes: float = Field(3, ge=0, le=60)
     queue_group_exit_grace_seconds: float = Field(2, ge=0, le=30)
     history_sample_seconds: float = Field(5, ge=1, le=3600)
     camera_reconnect_attempts: int = Field(5, ge=0, le=100)

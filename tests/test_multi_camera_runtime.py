@@ -12,7 +12,12 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
+import multi_camera_runtime  # noqa: E402
 from multi_camera_runtime import CameraReader, FramePacket, MultiCameraRuntime
+
+# These tests describe the 640 px reference configuration; pin it so a local .env
+# (e.g. IMGSZ=960 with a TensorRT engine) does not change what they check.
+REFERENCE_IMGSZ = patch.object(multi_camera_runtime.settings, "IMGSZ", 640)
 
 
 class MultiCameraRuntimeTests(unittest.TestCase):
@@ -32,6 +37,7 @@ class MultiCameraRuntimeTests(unittest.TestCase):
         self.assertEqual(reader.queue.get_nowait().frame_index, 2)
         self.assertEqual(reader.dropped_frames, 1)
 
+    @REFERENCE_IMGSZ
     def test_640_falls_back_to_512_when_total_target_is_missed(self):
         runtime = MultiCameraRuntime()
         runtime.started_at = time.monotonic() - 10
@@ -42,6 +48,18 @@ class MultiCameraRuntimeTests(unittest.TestCase):
         decision = runtime.get_status()["performance"]["resolution_adjustment"]
         self.assertEqual((decision["from"], decision["to"]), (640, 512))
 
+    @REFERENCE_IMGSZ
+    def test_slow_sources_do_not_lower_the_resolution_when_the_model_is_fast(self):
+        runtime = MultiCameraRuntime()
+        runtime.started_at = time.monotonic() - 10
+        runtime.readers = {"dining": SimpleNamespace(), "entrance": SimpleNamespace()}
+        runtime.analyzed_frames = 100          # 10 FPS total: below the 20 FPS target...
+        runtime.inference_seconds = 1.3        # ...but the model alone runs at ~77 FPS
+        runtime._adapt_resolution_if_needed()
+        self.assertEqual(runtime.current_imgsz, 640)
+        self.assertIsNone(runtime.get_status()["performance"]["resolution_adjustment"])
+
+    @REFERENCE_IMGSZ
     def test_cuda_warmup_uses_the_configured_batch_before_readers_start(self):
         runtime = MultiCameraRuntime()
         runtime.active_cameras = [{"id": "dining"}, {"id": "entrance"}]

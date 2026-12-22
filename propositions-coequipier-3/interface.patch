@@ -1,0 +1,397 @@
+diff --git a/frontend/app.js b/frontend/app.js
+index c7df949..a2077bc 100644
+--- a/frontend/app.js
++++ b/frontend/app.js
+@@ -219,11 +219,12 @@
+     setText("queue-summary", data.calibration_required ? "Dessinez la zone de file avant de compter les attentes." : `${confirmed} personne${confirmed > 1 ? "s" : ""} dans ${groups} groupe${groups > 1 ? "s" : ""}. Attente moyenne ${formatWait(data.average_wait_seconds || 0)}.`);
+     const container = document.getElementById("queue-tracks");
+     container.replaceChildren();
+-    for (const track of (data.tracks || []).filter(item => item.queue_state !== "outside").slice(0, 8)) {
++    for (const track of (data.tracks || []).filter(item => item.in_queue && ["confirmed", "uncertain", "excluded_staff"].includes(item.queue_state)).slice(0, 8)) {
+       const row = document.createElement("div");
+       row.className = "queue-track";
+       const label = document.createElement("span");
+-      label.textContent = `#${track.track_id}${track.group_id ? ` · G${track.group_id}` : ""} · ${track.role}`;
++      const stateLabel = {confirmed: "en attente", uncertain: "à confirmer", excluded_staff: "staff"}[track.queue_state] || track.queue_state;
++      label.textContent = `#${track.track_id}${track.group_id ? ` · G${track.group_id}` : ""} · ${stateLabel}`;
+       const duration = document.createElement("strong");
+       duration.textContent = formatDuration(track.dwell_seconds);
+       row.append(label, duration);
+@@ -296,6 +297,19 @@
+     }
+   }
+ 
++  function renderQueueLimit(limit) {
++    const box = document.getElementById("queue-limit");
++    if (!box || !limit) return;
++    const people = limit.queue_people || 0;
++    const max = limit.limit_people || 0;
++    setText("queue-limit-value", `${people} / ${max} pers.`);
++    setText("queue-limit-message", limit.message || "");
++    const fill = document.getElementById("queue-limit-fill");
++    fill.style.width = `${max ? Math.min(100, people / max * 100) : (people ? 100 : 0)}%`;
++    box.classList.toggle("is-over", (limit.over_limit_people || 0) > 0);
++    box.title = (limit.tables_soon || []).map(table => `${table.id} (${table.capacity} pl.) dans ${formatWait(table.available_in_seconds)}`).join("\n") || "Aucune table prévue";
++  }
++
+   function renderOperations(data) {
+     operationsSnapshot = data;
+     setText("metric-occupancy-rate", `${Number(data.occupancy_rate || 0).toFixed(0)}%`);
+@@ -312,6 +326,7 @@
+     setText("ops-cleaning-tables", tables.filter(table => table.state === "needs_cleaning").length);
+     const releases = tables.map(table => table.predicted_release_seconds).filter(value => value !== null && value !== undefined);
+     setText("ops-next-release", releases.length ? formatWait(Math.min(...releases)) : "—");
++    renderQueueLimit(data.queue_limit);
+     renderAlerts(data.alerts || []);
+     renderCameraHealth(data.cameras || lastStatus.cameras || {});
+     renderTables(lastStatus.tables || []);
+@@ -391,10 +406,21 @@
+   document.addEventListener("fullscreenchange", () => setFullscreenState(document.fullscreenElement === videoFrame));
+   document.addEventListener("keydown", event => { if (event.key === "Escape" && videoFrame.classList.contains("is-fullscreen-fallback")) disableFullscreenFallback(); });
+ 
++  function historyLabel(bucket, withDate) {
++    if (!bucket) return "";
++    if (bucket.length <= 10) return `${bucket.slice(8, 10)}/${bucket.slice(5, 7)}`;  // daily bucket YYYY-MM-DD
++    const date = new Date(bucket);  // hourly buckets are UTC: show local time
++    if (Number.isNaN(date.getTime())) return bucket.slice(11, 16);
++    const time = date.toLocaleTimeString("fr-FR", {hour: "2-digit", minute: "2-digit"});
++    return withDate ? `${date.toLocaleDateString("fr-FR", {day: "2-digit", month: "2-digit"})} ${time}` : time;
++  }
++
+   function drawHistory(data) {
+     const canvas = document.getElementById("history-chart");
+     const empty = document.getElementById("history-empty");
+-    const points = data.hourly || [];
++    const multiDay = Number(data.hours || 24) > 48;
++    const points = (multiDay ? data.daily : data.hourly) || [];
++    canvas.setAttribute("aria-label", multiDay ? "Taux d’occupation moyen par jour" : "Courbe du taux d’occupation par heure");
+     empty.hidden = points.length > 0;
+     canvas.hidden = points.length === 0;
+     if (!points.length) return;
+@@ -433,8 +459,9 @@
+     points.forEach((point, index) => {
+       if (!labelIndexes.has(index)) return;
+       const x = pad.left + (points.length === 1 ? plotWidth / 2 : index / (points.length - 1) * plotWidth);
+-      const label = point.bucket ? (point.bucket.slice(11, 16) || point.bucket.slice(5)) : "";
+-      context.fillText(label, Math.max(pad.left, x - 16), height - 10);
++      const label = historyLabel(point.bucket, false);
++      const labelWidth = context.measureText(label).width;
++      context.fillText(label, Math.min(width - pad.right - labelWidth, Math.max(pad.left, x - labelWidth / 2)), height - 10);
+     });
+   }
+ 
+@@ -458,7 +485,7 @@
+     peaks.replaceChildren();
+     for (const peak of (data.peak_hours || [])) {
+       const row = document.createElement("div"); row.className = "peak-row";
+-      const time = document.createElement("strong"); time.textContent = peak.bucket?.slice(11, 16) || peak.bucket;
++      const time = document.createElement("strong"); time.textContent = historyLabel(peak.bucket, Number(data.hours || 24) > 24);
+       const occupancy = document.createElement("span"); occupancy.textContent = `pic ${Number(peak.peak_occupancy_rate).toFixed(0)}%`;
+       const staff = document.createElement("span"); staff.textContent = `${peak.recommended_staff} staff conseillé${peak.recommended_staff > 1 ? "s" : ""}`;
+       row.append(time, occupancy, staff); peaks.appendChild(row);
+diff --git a/frontend/calibration.css b/frontend/calibration.css
+index 9168af4..fb66fca 100644
+--- a/frontend/calibration.css
++++ b/frontend/calibration.css
+@@ -31,6 +31,10 @@
+ .zone-shape.table-state-ready { fill: rgba(22, 130, 93, .18); stroke: #22a06b; }
+ .zone-shape.table-state-occupied { fill: rgba(191, 74, 70, .2); stroke: #e0625e; }
+ .zone-shape.table-state-needs_cleaning { fill: rgba(211, 146, 20, .2); stroke: #e2a52d; }
++/* Automatic proposal: every table must stand out, also on a dark night image */
++.zone-shape.table_display.table-state-proposed { fill: rgba(57, 255, 136, .22); stroke: #39ff88; }
++.zone-shape.table_display.table-state-proposed:not(.is-selected) { opacity: 1; }
++.zone-shape.table_counting.table-state-proposed { fill: none; stroke: #39ff88; stroke-width: 1.5; }
+ .table-state-legend { display: flex; flex-wrap: wrap; gap: 5px; }
+ .table-state-legend span { padding: 4px 7px; border-radius: 4px; font-size: 9px; font-weight: 700; }
+ .legend-free { color: #3f5754; background: #edf1f0; }
+diff --git a/frontend/calibration.html b/frontend/calibration.html
+index d7de436..48efc44 100644
+--- a/frontend/calibration.html
++++ b/frontend/calibration.html
+@@ -57,7 +57,12 @@
+             </fieldset>
+             <button id="expand-table-zone" type="button">Générer une zone clients élargie</button>
+             <div class="table-state-legend" aria-label="Légende des états de table"><span class="legend-free">Libre</span><span class="legend-ready">Prête</span><span class="legend-occupied">Occupée</span><span class="legend-cleaning">À nettoyer</span></div>
+-            <div class="control-actions"><button id="new-table">Nouvelle table</button><button id="load-proposals">Charger YOLO Seg</button></div>
++            <div class="control-actions"><button id="new-table">Nouvelle table</button><button id="load-proposals">Dernier brouillon</button></div>
++            <fieldset>
++              <legend>Détecter les tables avec</legend>
++              <button class="detect-tables" data-model="yolo" type="button">YOLO26</button>
++              <button class="detect-tables" data-model="maskrcnn" type="button">Mask R-CNN</button>
++            </fieldset>
+             <button class="danger-button" id="delete-table">Supprimer la table sélectionnée</button>
+           </div>
+           <p class="calibration-help">Cliquez autour de la zone. Trois points minimum pour un polygone, deux pour la ligne.</p>
+@@ -66,8 +71,7 @@
+           <p id="save-message" role="status"></p>
+           <hr>
+           <h3>Proposition automatique des tables</h3>
+-          <p>Exécutez la proposition YOLO Seg, choisissez « Salle », chargez le brouillon, puis corrigez chaque polygone et capacité :</p>
+-          <code class="command">uv run python src/calibration.py propose-tables</code>
++          <p>Choisissez « Salle », puis un modèle sous « Détecter les tables avec ». Il dessine un brouillon à partir de la caméra en direct : corrigez les tables et les capacités, puis enregistrez. Sur une caméra pas encore calibrée, la détection se lance toute seule.</p>
+         </div>
+       </aside>
+     </div>
+diff --git a/frontend/calibration.js b/frontend/calibration.js
+index 64606b5..113a6ff 100644
+--- a/frontend/calibration.js
++++ b/frontend/calibration.js
+@@ -14,6 +14,7 @@
+   let activeTableZone = "display_polygon";
+   let samplingStaff = false;
+   let operationalTableStates = {};
++  let showingDraft = false;   // proposed tables: live states belong to the old ones
+ 
+   function currentCamera() {
+     return config.cameras.find(camera => camera.id === cameraSelect.value);
+@@ -157,6 +158,7 @@
+   }
+ 
+   function applyOperationalTableStyles() {
++    if (showingDraft) return;
+     const stateClasses = [
+       "table-state-free",
+       "table-state-ready",
+@@ -203,7 +205,7 @@
+     if (isDining()) {
+       const selected = currentTable();
+       for (const table of camera.regions.tables) {
+-        const operationalState = operationalTableStates[table.id]?.state || "free";
++        const operationalState = showingDraft ? "proposed" : operationalTableStates[table.id]?.state || "free";
+         drawShape(
+           table.counting_polygon,
+           `table_counting table-state-${operationalState}${table === selected ? " is-selected" : ""}`,
+@@ -312,30 +314,56 @@
+     render();
+   }
+   tableCapacity.addEventListener("change", updateTableCapacity);
++  function applyProposals(draft) {
++    const dining = config.cameras.find(camera => camera.id === "dining");
++    showingDraft = true;
++    dining.regions.tables = draft.tables.map((proposal, index) => ({
++      id: `T-${String(index + 1).padStart(2, "0")}`,
++      capacity: 4,
++      counting_polygon: proposal.counting_polygon || expandPolygon(proposal.polygon),
++      display_polygon: proposal.polygon
++    }));
++    render();   // first: render() may show its own message
++    const author = draft.model_name ? ` par ${draft.model_name}` : "";
++    message.textContent = `${draft.tables.length} table(s) proposée(s)${author}. Corrigez-les puis enregistrez : rien n’est appliqué avant. Rechargez la page pour annuler.`;
++  }
+   document.getElementById("load-proposals").addEventListener("click", async () => {
+     try {
+       const response = await fetch("/api/calibration/table-proposals", {cache: "no-store"});
+       const draft = await response.json();
+       if (!response.ok) throw new Error(draft.detail || "Brouillon illisible");
+-      if (!draft.tables || !draft.tables.length) {
+-        throw new Error("Aucune proposition. Exécutez d’abord la commande YOLO Seg.");
+-      }
+-      const previousCapacities = new Map(
+-        currentCamera().regions.tables.map(table => [table.id, table.capacity])
+-      );
+-      currentCamera().regions.tables = draft.tables.map((proposal, index) => {
+-        const id = `T-${String(index + 1).padStart(2, "0")}`;
+-        return {
+-          id,
+-          capacity: previousCapacities.get(id) || 4,
+-          counting_polygon: expandPolygon(proposal.polygon),
+-          display_polygon: proposal.polygon
+-        };
+-      });
+-      message.textContent = `${draft.tables.length} proposition(s) chargée(s). Vérifiez les polygones et capacités avant d’enregistrer.`;
+-      render();
++      if (!draft.tables || !draft.tables.length) throw new Error("Aucun brouillon : lancez d’abord une détection.");
++      applyProposals(draft);
+     } catch (error) { message.textContent = error.message; }
+   });
++  const detectButtons = [...document.querySelectorAll(".detect-tables")];
++  async function detectTables(model) {
++    detectButtons.forEach(button => { button.disabled = true; });
++    message.textContent = "Détection des tables en cours… La première fois, le modèle se télécharge (150 à 180 Mo).";
++    try {
++      const response = await fetch(`/api/calibration/table-proposals/${model}`, {method: "POST"});
++      const draft = await response.json();
++      if (!response.ok) throw new Error(draft.detail || "Détection impossible");
++      if (!draft.tables.length) throw new Error("Aucune table trouvée. Essayez l’autre modèle ou dessinez-les.");
++      applyProposals(draft);
++    } catch (error) { message.textContent = error.message; }
++    finally { detectButtons.forEach(button => { button.disabled = false; }); }
++  }
++  detectButtons.forEach(button => button.addEventListener("click", () => detectTables(button.dataset.model)));
++
++  // A camera without calibration gets a draft by itself, from the detector used on the site.
++  async function detectOnNewCamera() {
++    const dining = config.cameras.find(camera => camera.id === "dining");
++    if (!dining || (dining.regions.tables.length && !dining.calibration_required)) return;
++    cameraSelect.value = "dining";
++    cameraSelect.dispatchEvent(new Event("change"));
++    let model = "yolo";
++    try {
++      const active = (await fetch("/api/detectors").then(response => response.json())).active;
++      if (active === "frcnn") model = "maskrcnn";   // same family, able to outline tables
++    } catch (_error) { /* YOLO by default */ }
++    detectTables(model);
++  }
+   cameraSelect.addEventListener("change", () => {
+     samplingStaff = false;
+     stream.src = `/api/calibration/frame/${cameraSelect.value}?t=${Date.now()}`;
+@@ -367,6 +395,7 @@
+     config = data;
+     config.cameras.forEach(camera => { ensureRegions(camera); ensureStaffMarker(camera); });
+     render();
++    detectOnNewCamera();
+   });
+ 
+   async function refreshOperationalStates() {
+diff --git a/frontend/index.html b/frontend/index.html
+index 8f43e74..f62ab0d 100644
+--- a/frontend/index.html
++++ b/frontend/index.html
+@@ -38,6 +38,11 @@
+         <div class="header-chips">
+           <div class="source-chip"><span class="pulse" aria-hidden="true"></span><span id="source-label">Source vidéo</span></div>
+           <div class="source-chip"><span aria-hidden="true">GPU</span><span id="gpu-label">Vérification…</span></div>
++          <div class="detector-switch" role="radiogroup" aria-label="Détecteur de personnes" id="detector-switch">
++            <span class="detector-switch-label">Détecteur</span>
++            <button type="button" role="radio" aria-checked="true" data-detector="yolo" title="YOLO26n-pose, livré pré-entraîné sur COCO">YOLO26</button>
++            <button type="button" role="radio" aria-checked="false" data-detector="frcnn" title="Faster R-CNN entraîné par le projet (CrowdHuman + CAVIAR)">Faster R-CNN</button>
++          </div>
+           <button class="settings-button" id="settings-button" type="button">Seuils & alertes</button>
+         </div>
+       </header>
+@@ -143,6 +148,11 @@
+               <h3 id="queue-title">Caméra d’entrée</h3>
+               <p id="queue-summary">En attente de la seconde vidéo.</p>
+               <div class="queue-counts"><span><strong id="queue-confirmed">0</strong> confirmés</span><span><strong id="queue-uncertain">0</strong> incertains</span><span><strong id="queue-staff">0</strong> staff</span><span><strong id="queue-estimated-wait">—</strong> attente estimée</span></div>
++              <div class="queue-limit" id="queue-limit" aria-live="polite">
++                <div class="queue-limit-head"><span>Limite de file dynamique</span><strong id="queue-limit-value">—</strong></div>
++                <div class="queue-limit-bar" aria-hidden="true"><i id="queue-limit-fill"></i></div>
++                <p id="queue-limit-message">Calculée à partir des tables qui se libèrent bientôt.</p>
++              </div>
+               <div class="queue-tracks" id="queue-tracks"></div>
+               <a class="deliverable" href="/calibration" data-live-only>Configurer les zones →</a>
+             </div>
+@@ -152,11 +162,20 @@
+         <article class="panel phase-panel" id="forecast">
+           <div class="panel-head">
+             <div><p class="section-label">Phase 4</p><h2>Prévisions d’affluence</h2></div>
+-            <span class="planned-badge">Planifié</span>
++            <span class="planned-badge" id="forecast-badge">Planifié</span>
+           </div>
+           <div class="phase-content forecast-content">
+             <div class="forecast-bars" aria-hidden="true"><i style="--h:35%"></i><i style="--h:52%"></i><i style="--h:78%"></i><i style="--h:62%"></i><i style="--h:44%"></i></div>
+-            <div><h3>Modèles à entraîner</h3><p>Les données vidéo et simulées serviront à comparer plusieurs modèles sans afficher de fausses prédictions aujourd’hui.</p><span class="deliverable">Livrable : affluence + tables bientôt libres</span></div>
++            <div id="forecast-body"><h3>Modèles à entraîner</h3><p>Les données vidéo et simulées serviront à comparer plusieurs modèles sans afficher de fausses prédictions aujourd’hui.</p><span class="deliverable">Livrable : affluence + tables bientôt libres</span></div>
++          </div>
++        </article>
++        <article class="panel phase-panel detector-panel" id="detectors">
++          <div class="panel-head">
++            <div><p class="section-label">Second modèle</p><h2>YOLO pré-entraîné vs Faster R-CNN entraîné par nous</h2></div>
++            <span class="planned-badge" id="detector-badge">Non entraîné</span>
++          </div>
++          <div class="detector-body" id="detector-body">
++            <p>Le second détecteur sera entraîné sur CrowdHuman et les clips CAVIAR avec <code>ENTRAINER_FASTER_RCNN.bat</code>. Les deux modèles passeront ensuite les mêmes tests sur les clips CAVIAR jamais vus.</p>
+           </div>
+         </article>
+       </section>
+@@ -174,6 +193,8 @@
+         <label>Nettoyage en retard après (secondes)<input name="cleaning_alert_seconds" type="number" min="0" max="7200" step="any" required></label>
+         <label>Durée moyenne d’un repas (minutes)<input name="default_dining_minutes" type="number" step="any" min="5" max="240" required></label>
+         <label>Fenêtre d’un groupe (secondes)<input name="queue_group_join_seconds" type="number" min="0" max="30" step="any" required></label>
++        <label>Horizon de la limite de file (minutes)<input name="queue_limit_horizon_minutes" type="number" min="1" max="120" required></label>
++        <label>Durée moyenne de nettoyage (minutes)<input name="expected_cleaning_minutes" type="number" min="0" max="60" step="0.5" required></label>
+         <label data-live-only>Tentatives de reconnexion caméra<input name="camera_reconnect_attempts" type="number" min="0" max="100" required></label>
+         <label data-live-only>Qualité JPEG du flux<input name="stream_jpeg_quality" type="number" min="70" max="100" required></label>
+       </div>
+@@ -182,5 +203,9 @@
+     </form>
+   </dialog>
+   <script src="/static/app.js"></script>
++  <script src="/static/entrance-zoom.js"></script>
++  <script src="/static/forecast-card.js"></script>
++  <script src="/static/detector-switch.js"></script>
++  <script src="/static/replay.js"></script>
+ </body>
+ </html>
+diff --git a/frontend/style.css b/frontend/style.css
+index 58f3758..aa5290c 100644
+--- a/frontend/style.css
++++ b/frontend/style.css
+@@ -161,7 +161,7 @@ body.has-video-fullscreen { overflow: hidden; }
+ .turnover-row strong { color: var(--text); }
+ .peak-heading { margin-top: 20px !important; }
+ .peak-list { border-top: 1px solid var(--border); }
+-.peak-row { display: grid; grid-template-columns: .52fr .72fr 1.25fr; gap: 7px; padding: 8px 0; border-bottom: 1px solid var(--border); color: var(--muted); font-size: 10px; }
++.peak-row { display: grid; grid-template-columns: .9fr .62fr 1.15fr; gap: 7px; padding: 8px 0; border-bottom: 1px solid var(--border); color: var(--muted); font-size: 10px; }
+ .peak-row strong { color: var(--text); }
+ .peak-row span:last-child { color: var(--accent); font-weight: 700; }
+ .heuristic-note { margin: 9px 0 0; color: var(--muted); font-size: 9px; }
+@@ -259,3 +259,68 @@ body.has-video-fullscreen { overflow: hidden; }
+   right: max(12px, env(safe-area-inset-right));
+   min-height: 44px;
+ }
++
++/* Entrance camera zoom (entrance-zoom.js) */
++.entrance-video img { transform-origin: 0 0; will-change: transform; user-select: none; -webkit-user-drag: none; }
++.entrance-video.is-zoomed { cursor: grab; }
++.entrance-video.is-dragging { cursor: grabbing; }
++.zoom-toolbar { position: absolute; top: 8px; right: 8px; z-index: 2; display: flex; align-items: center; gap: 4px; padding: 4px; border: 1px solid #2c3a39; border-radius: 6px; background: rgba(13, 20, 20, .82); }
++.zoom-toolbar button { min-width: 28px; height: 26px; padding: 0 8px; border: 1px solid #3a4a48; border-radius: 4px; color: #e3ecea; background: #172221; font-size: 11px; font-weight: 600; cursor: pointer; }
++.zoom-toolbar button:hover:not(:disabled) { background: #22302f; }
++.zoom-toolbar button.is-active { border-color: #2fa36b; color: #fff; background: #1d5a3e; }
++.zoom-toolbar button:disabled { opacity: .45; cursor: not-allowed; }
++.zoom-level { min-width: 34px; color: #b4c0be; font-size: 10px; text-align: center; font-variant-numeric: tabular-nums; }
++.entrance-video.is-fullscreen, .entrance-video:fullscreen { width: 100vw; height: 100vh; border: 0; border-radius: 0; background: #000; }
++.entrance-video.is-fullscreen img, .entrance-video:fullscreen img { width: 100%; height: 100%; }
++.entrance-video.is-fullscreen-fallback { position: fixed; inset: 0; z-index: 1000; width: 100vw; height: 100vh; border-radius: 0; background: #000; }
++.entrance-video.is-fullscreen-fallback img { width: 100%; height: 100%; }
++
++/* Phase 4 card (forecast-card.js) */
++.planned-badge.is-trained { color: #1d5a3e; border-color: #2fa36b; background: #e6f5ec; }
++.forecast-table { width: 100%; margin: 6px 0 10px; border-collapse: collapse; font-size: 10px; }
++.forecast-table th { padding: 4px 6px; color: var(--muted); font-weight: 600; text-align: left; border-bottom: 1px solid var(--border); }
++.forecast-table td { padding: 4px 6px; border-bottom: 1px solid var(--border); font-variant-numeric: tabular-nums; }
++.forecast-table td.is-better { color: #1d7a4c; font-weight: 700; }
++
++/* Detector switch (YOLO / Faster R-CNN) */
++.detector-switch { display: flex; align-items: center; gap: 2px; padding: 3px; border: 1px solid var(--border); border-radius: 7px; background: var(--surface); }
++.detector-switch-label { padding: 0 7px 0 5px; color: var(--muted); font-size: 11px; }
++.detector-switch button { min-height: 27px; padding: 5px 10px; border: 0; border-radius: 5px; color: var(--text); background: transparent; cursor: pointer; font: inherit; font-size: 11px; font-weight: 700; }
++.detector-switch button[aria-checked="true"] { color: #fff; background: var(--accent); }
++.detector-switch button:hover:not([aria-checked="true"]):not(:disabled) { color: var(--accent); background: var(--accent-soft); }
++.detector-switch button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
++.detector-switch button:disabled { color: #a9b4b6; cursor: not-allowed; }
++.detector-switch.is-busy { opacity: .6; pointer-events: none; }
++.detector-panel { grid-column: 1 / -1; }
++.detector-body { padding: 17px; }
++.detector-body p { max-width: 760px; margin: 0 0 10px; color: var(--muted); font-size: 11px; }
++.detector-body .forecast-table { max-width: 760px; }
++.detector-body td.is-best { color: #1d7a4c; font-weight: 700; }
++.detector-message { min-height: 14px; color: var(--danger); font-size: 11px; }
++@media (max-width: 760px) { .detector-switch { width: 100%; } .detector-switch button { flex: 1; } }
++
++/* Dynamic queue limit */
++.queue-limit { margin: 0 0 12px; padding: 10px 11px; border: 1px solid var(--border); border-radius: 7px; background: var(--surface-soft); }
++.queue-limit-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
++.queue-limit-head span { color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
++.queue-limit-head strong { flex: 0 0 auto; font-size: 15px; white-space: nowrap; font-variant-numeric: tabular-nums; }
++.queue-limit-bar { height: 6px; margin: 8px 0; border-radius: 3px; background: var(--border); overflow: hidden; }
++.queue-limit-bar i { display: block; width: 0; height: 100%; border-radius: 3px; background: var(--accent); transition: width .3s ease; }
++.queue-limit p { margin: 0; color: var(--muted); font-size: 11px; }
++.queue-limit.is-over { border-color: #e9b8b6; background: #fdf3f2; }
++.queue-limit.is-over .queue-limit-bar i { background: var(--danger); }
++.queue-limit.is-over strong { color: var(--danger); }
++@media (prefers-reduced-motion: reduce) { .queue-limit-bar i { transition: none; } }
++
++/* Rewind the analysed video (replay.js) */
++.replay-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 0 17px 12px; }
++.queue-live-panel .replay-bar { grid-column: 1 / -1; padding: 0; }
++.replay-bar[hidden] { display: none; }
++.replay-bar button { min-height: 27px; padding: 5px 10px; border: 1px solid var(--border-strong); border-radius: 5px; color: var(--text); background: var(--surface); cursor: pointer; font-size: 11px; font-weight: 700; }
++.replay-bar button:hover { color: var(--accent); background: var(--accent-soft); }
++.replay-bar button:focus-visible, .replay-bar input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
++.replay-bar .replay-live[aria-pressed="true"] { border-color: var(--accent); color: #fff; background: var(--accent); }
++.replay-bar input[type="range"] { flex: 1 1 140px; min-width: 100px; accent-color: var(--accent); }
++.replay-info { flex: 1 0 100%; min-height: 15px; color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
++.replay-image { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; object-fit: contain; background: #0d1414; pointer-events: none; }
++.video-frame .replay-image[hidden], .entrance-video .replay-image[hidden] { display: none; }
