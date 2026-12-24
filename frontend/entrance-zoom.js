@@ -18,7 +18,7 @@
   const toolbar = document.createElement("div");
   toolbar.className = "zoom-toolbar";
   toolbar.innerHTML = `
-    <button type="button" data-zoom="queue" title="Cadrer la zone d'attente (double-clic)">Zoom file</button>
+    <button type="button" data-zoom="queue" title="Cadrer la zone d'attente (double-clic)">Cadrer la file</button>
     <button type="button" data-zoom="in" title="Zoomer">+</button>
     <button type="button" data-zoom="out" title="Dézoomer">−</button>
     <button type="button" data-zoom="reset" title="Vue d'ensemble">⟲</button>
@@ -173,7 +173,7 @@
     frame.classList.toggle("is-fullscreen", document.fullscreenElement === frame);
     requestAnimationFrame(() => (followQueue ? frameQueue() : reset()));
   });
-  window.addEventListener("resize", () => { if (followQueue) frameQueue(); else if (scale > 1) { clampTranslation(); apply(); } });
+  window.addEventListener("resize", () => { if (!frame.clientWidth) return; if (followQueue) frameQueue(); else if (scale > 1) { clampTranslation(); apply(); } });
   image.addEventListener("load", () => { if (followQueue && !image.dataset.framed) { image.dataset.framed = "1"; frameQueue(); } });
 
   loadQueueBox();

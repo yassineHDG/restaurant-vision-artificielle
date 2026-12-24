@@ -51,13 +51,13 @@
       slider.value = replaying ? moment : info.end;
       const kept = ago(info.end - info.start);
       if (!replaying) {
-        text.textContent = `En direct. Retour possible : ${kept}.`;
+        text.textContent = `Retour possible : ${kept}`;
         slider.setAttribute("aria-valuetext", "En direct");
         return;
       }
       const label = `${clock(moment)} (il y a ${ago(Math.max(0, info.end - moment))})`;
       slider.setAttribute("aria-valuetext", label);
-      if (detector) text.textContent = `Replay de ${label}, détecteur : ${NAMES[detector] || detector}. Les chiffres autour restent en direct.`;
+      if (detector) text.textContent = `Replay de ${label}, avec ${NAMES[detector] || detector}. Les chiffres restent en direct.`;
     }
 
     async function show(target) {
@@ -146,5 +146,5 @@
 
   const mainFrame = document.querySelector(".video-frame");
   setup("dining", document.getElementById("stream"), bar => mainFrame.after(bar));
-  setup("entrance", document.getElementById("entrance-stream"), bar => document.querySelector(".queue-live-panel .phase-content").append(bar));
+  setup("entrance", document.getElementById("entrance-stream"), bar => document.querySelector(".entrance-video").after(bar));
 })();

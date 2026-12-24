@@ -14,7 +14,7 @@ faux positifs, benchmark à deux flux). Le détecteur YOLO staff/clients (page 5
 | Ultralytics | 8.4.183 |
 | TensorRT | 11.5 (export FP16) |
 | uv | 0.13.10 |
-| Tests | 149 tests + 23 sous-tests passent (91 au départ) |
+| Tests | 151 tests + 23 sous-tests passent (91 au départ) |
 
 ## Configuration retenue pour la démo
 
@@ -119,8 +119,8 @@ Effet du détecteur de rôles : non mesuré, faute de modèle de rôles disponib
 - Zoom de détection sur la zone de file (`src/services/roi_detection.py`).
 - Outils d'évaluation : `scripts/eval_entrance.py`, `caviar_benchmark.py`, `benchmark_two_streams.py`,
   `benchmark_inference.py`, `run_entrance_video.py`, `record_live.py`, `compare_roi.py`.
-- Interface (zoom sur la file, liste de file filtrée, carte Phase 4) : proposée au coéquipier 3 dans
-  `propositions-coequipier-3/`, pour ne pas modifier le dashboard dont il est responsable.
+- Interface (zoom sur la file, liste de file filtrée, carte Phase 4) : intégrée au dashboard
+  (`frontend/`).
 - Phase 4 (bonus) : prévisions sur 180 jours simulés, attente avant placement 6,52 → 4,28 min
   (−34 %, gradient boosting) contre la moyenne historique ; arrivées −0,8 % (Ridge) ; autres tâches :
   la référence reste meilleure.
@@ -150,7 +150,7 @@ Effet du détecteur de rôles : non mesuré, faute de modèle de rôles disponib
 Depuis la racine du dépôt (Windows PowerShell), après `uv sync --locked --python 3.12` :
 
 ```powershell
-uv run python -m pytest -q                                            # 149 tests
+uv run python -m pytest -q                                            # 151 tests
 uv run python scripts/download_caviar.py --accept-license --all       # 26 clips (~170 Mo)
 uv run python scripts/train_trajectory_model.py                       # GBM + GRU -> models/
 uv run python scripts/eval_entrance.py synthetic --models models/trajectory_gru.pt

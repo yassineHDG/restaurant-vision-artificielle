@@ -51,8 +51,10 @@ Watch the full demonstration on YouTube:
 - **Occupancy sessions and timers** — SQLite records visits, their maximum guest count, and
   video-timeline start/end values. The on-video dashboard displays table occupancy, seated guests,
   and elapsed visit time.
-- **Operations dashboard** — the page at `/` shows the processed video from `/stream` and live table
-  statistics from `/api/status`, plus confirmed and uncertain queue counts from `/api/queue`.
+- **Operations dashboard** — five pages in French, light and dark themes, computer and phone:
+  *Direct* (alerts, processed video, floor plan or table list, full-screen wall view), *File* (entrance
+  camera, dynamic queue limit, waiting groups), *Historique* (occupancy and queue charts, turnover, CSV),
+  *Modèles* (live detector switch, comparison, forecasts) and *Calibration*. Plain HTML/CSS/JS, no build.
 - **Two independent camera pipelines** — CPU reader threads keep bounded latest-frame queues; one
   GPU model batches the two frames while dining and entrance trackers remain independent.
 - **Staff and queue evidence** — a stable colored apron marker, trajectory, zones, and dwell time
@@ -90,7 +92,12 @@ Restaurant_Analysis/
 ├── data/
 │   └── restaurant.db
 ├── frontend/
-│   ├── app.js
+│   ├── app.js              # pages, live data, alerts, settings
+│   ├── floor-plan.js       # tables at their camera position, chairs filled by guests
+│   ├── charts.js           # history charts
+│   ├── shell.js            # theme and clock, shared with calibration
+│   ├── detector-switch.js, entrance-zoom.js, forecast-card.js, replay.js
+│   ├── fonts/
 │   ├── calibration.html
 │   ├── calibration.css
 │   ├── calibration.js

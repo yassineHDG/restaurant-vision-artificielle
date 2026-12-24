@@ -28,10 +28,10 @@ téléchargement et l'entraînement reprennent là où ils s'étaient arrêtés.
 ## Sur le site
 
 Le serveur bascule de détecteur à chaud : `POST /api/detectors/frcnn` ou `POST /api/detectors/yolo`
-(état : `GET /api/detectors`). Le bouton **Détecteur : YOLO26 / Faster R-CNN** et la carte de comparaison
-sont proposés au coéquipier 3 dans `propositions-coequipier-3/` (dashboard). Le changement est immédiat et le
+(état : `GET /api/detectors`). Le bouton **YOLO26 / Faster R-CNN** est au-dessus de la vidéo (page Direct)
+et sur la page Modèles. Le changement est immédiat et le
 reste du pipeline ne change pas : suivi ByteTrack, file d'attente, GRU, zoom sur la file, tables.
-La carte « Second modèle » en bas de page affiche la comparaison et le temps par image en direct.
+La page **Modèles** affiche la comparaison et le temps par image en direct.
 Pour démarrer directement sur Faster R-CNN : `DETECTOR=frcnn` dans `.env`.
 
 ## Comparaison (scripts/compare_detectors.py)
@@ -64,5 +64,5 @@ CAVIAR inchangé (0,900). Ancien modèle gardé dans `models/frcnn_person_v1.pt`
 ## Fichiers
 
 `src/services/detectors.py`, `scripts/prepare_person_dataset.py`, `scripts/train_frcnn.py`,
-`scripts/compare_detectors.py`, `scripts/prepare_empty_scenes.py`, `scripts/finetune_frcnn.py`, `propositions-coequipier-3/detector-switch.js`, `tests/test_detectors.py`,
+`scripts/compare_detectors.py`, `scripts/prepare_empty_scenes.py`, `scripts/finetune_frcnn.py`, `frontend/detector-switch.js`, `tests/test_detectors.py`,
 API `GET /api/detectors`, `POST /api/detectors/{yolo|frcnn}`, `GET /api/detectors/report`.

@@ -2,76 +2,115 @@
 <html lang="fr">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Restaurant Vision — Calibration</title>
-  <link rel="stylesheet" href="/static/style.css">
-  <link rel="stylesheet" href="/static/calibration.css">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Calibration | Restaurant Vision</title>
+  <script>try { const theme = localStorage.getItem("rv-theme"); if (theme) document.documentElement.dataset.theme = theme; } catch (_error) { /* thème du système */ }</script>
+  <link rel="stylesheet" href="/static/style.css?v=4">
+  <link rel="stylesheet" href="/static/calibration.css?v=4">
   <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
 </head>
 <body>
-  <main class="calibration-page">
-    <header class="calibration-header">
-      <div><p class="eyebrow">Configuration par caméra</p><h1>Calibration des zones</h1><p>Les points sont enregistrés en coordonnées normalisées et restent valides à une autre résolution.</p></div>
-      <a class="back-link" href="/">← Retour à la supervision</a>
-    </header>
+  <svg width="0" height="0" class="sprite" aria-hidden="true">
+    <symbol id="i-live" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/></symbol>
+    <symbol id="i-queue" viewBox="0 0 24 24"><circle cx="6" cy="7" r="2.5"/><circle cx="14" cy="7" r="2.5"/><path d="M2.5 19v-3a3.5 3.5 0 0 1 7 0v3M10.5 19v-3a3.5 3.5 0 0 1 7 0v3M21 5v14"/></symbol>
+    <symbol id="i-history" viewBox="0 0 24 24"><path d="M4 4v16h16M8 15l3.5-4.5 3 2.5L20 7"/></symbol>
+    <symbol id="i-models" viewBox="0 0 24 24"><path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16"/><circle cx="12" cy="9.5" r="2"/><path d="M8.5 16.5a3.5 3.5 0 0 1 7 0"/></symbol>
+    <symbol id="i-calibration" viewBox="0 0 24 24"><path d="M5 7l9-2 5 8-8 6-6-5z"/><circle cx="5" cy="7" r="1.6"/><circle cx="14" cy="5" r="1.6"/><circle cx="19" cy="13" r="1.6"/><circle cx="11" cy="19" r="1.6"/><circle cx="5" cy="14" r="1.6"/></symbol>
+    <symbol id="i-theme" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" class="fill"/></symbol>
+    <symbol id="i-sound-on" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></symbol>
+    <symbol id="i-sound-off" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9.5l5 5M21 9.5l-5 5"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
+    <symbol id="i-expand" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></symbol>
+  </svg>
+  <div class="app">
+    <nav class="rail" aria-label="Navigation principale">
+      <a class="brand" href="/"><img src="/static/favicon.svg" width="30" height="30" alt=""><span>Restaurant Vision</span></a>
+      <a class="rail-link" href="/#direct"><svg><use href="#i-live"/></svg><span>Direct</span></a>
+      <a class="rail-link" href="/#file"><svg><use href="#i-queue"/></svg><span>File</span></a>
+      <a class="rail-link" href="/#historique"><svg><use href="#i-history"/></svg><span>Historique</span></a>
+      <a class="rail-link" href="/#modeles"><svg><use href="#i-models"/></svg><span>Modèles</span></a>
+      <a class="rail-link" href="/calibration" aria-current="page"><svg><use href="#i-calibration"/></svg><span>Calibration</span></a>
+    </nav>
 
-    <div class="calibration-grid">
-      <section class="panel calibration-stage">
-        <div class="panel-head"><div><p class="section-label">Caméra</p><h2 id="camera-title">Entrée</h2></div><span class="planned-badge" id="save-state">Non enregistré</span></div>
-        <div class="drawing-stage" id="drawing-stage">
-          <img id="calibration-stream" src="/api/calibration/frame/entrance" alt="Image utilisée pour la calibration">
-          <svg id="zone-overlay" viewBox="0 0 1000 562" preserveAspectRatio="none" aria-label="Zone de dessin"></svg>
+    <main class="workspace">
+      <header class="topbar">
+        <h1>Calibration</h1>
+        <p class="calibration-intro">Dessinez les tables et les zones que l’analyse surveille.</p>
+        <div class="topbar-tools">
+          <button class="tool" id="theme-button" type="button"><svg><use href="#i-theme"/></svg><span>Thème</span></button>
+          <time id="live-clock" datetime="">--:--</time>
         </div>
-      </section>
+      </header>
 
-      <aside class="panel calibration-controls">
-        <div class="panel-head"><div><p class="section-label">Assistant</p><h2>Zones métier</h2></div></div>
-        <div class="control-body">
-          <label>Caméra<select id="camera-select"><option value="entrance">Entrée</option><option value="dining">Salle</option></select></label>
-          <fieldset id="staff-controls"><legend>Identification du staff</legend>
+      <div class="calibration-grid">
+        <section class="panel calibration-stage" aria-labelledby="camera-title">
+          <div class="panel-head">
+            <h2 id="camera-title">Entrée</h2>
+            <span class="live-badge" id="save-state">Aucune modification</span>
+          </div>
+          <div class="drawing-stage" id="drawing-stage">
+            <img id="calibration-stream" src="/api/calibration/frame/entrance" alt="Image utilisée pour la calibration">
+            <svg id="zone-overlay" viewBox="0 0 1000 562" preserveAspectRatio="none" aria-label="Zone de dessin"></svg>
+          </div>
+          <div class="drawing-tools">
+            <p class="calibration-help">Cliquez autour de la zone : trois points au minimum, deux pour la ligne.</p>
+            <button class="button" id="undo-point" type="button">Annuler le point</button>
+            <button class="button" id="clear-zone" type="button">Effacer la zone</button>
+          </div>
+        </section>
+
+        <aside class="panel calibration-controls" aria-label="Réglages">
+          <label class="field">Caméra<select id="camera-select"><option value="entrance">Entrée</option><option value="dining">Salle</option></select></label>
+
+          <fieldset id="entrance-controls"><legend>Zone à dessiner</legend>
+            <button class="zone-button is-active" data-zone="queue_polygon" type="button">File d’attente</button>
+            <button class="zone-button" data-zone="transit_polygon" type="button">Couloir des passants</button>
+            <button class="zone-button" data-zone="interior_polygon" type="button">Zone intérieure</button>
+            <button class="zone-button" data-zone="entry_line" type="button">Ligne d’entrée</button>
+          </fieldset>
+
+          <div id="dining-controls" hidden>
+            <fieldset><legend>Détecter les tables automatiquement</legend>
+              <button class="detect-tables" data-model="yolo" type="button">Avec YOLO26</button>
+              <button class="detect-tables" data-model="maskrcnn" type="button">Avec Mask R-CNN</button>
+              <p>Le modèle propose un brouillon. Corrigez-le, puis enregistrez.</p>
+              <button id="load-proposals" class="is-wide" type="button">Reprendre le dernier brouillon</button>
+            </fieldset>
+            <fieldset id="table-zone-controls"><legend>Dessiner à la main</legend>
+              <label class="field">Table<select id="table-select"></select></label>
+              <label class="field">Places<input id="table-capacity" type="number" min="1" max="20" value="4"></label>
+              <button class="table-zone-button is-active" data-table-zone="display_polygon" type="button">La table</button>
+              <button class="table-zone-button" data-table-zone="counting_polygon" type="button">Clients et chaises</button>
+              <button id="expand-table-zone" class="is-wide" type="button">Créer la zone clients autour de la table</button>
+              <button id="new-table" type="button">Nouvelle table</button>
+              <button id="delete-table" class="danger-button" type="button">Supprimer la table</button>
+            </fieldset>
+          </div>
+
+          <details id="staff-controls"><summary>Reconnaître le staff à sa couleur</summary>
+            <p>Le staff doit porter un tablier ou un marqueur de couleur stable. Cliquez sur le bouton, puis sur le tissu dans l’image.</p>
             <div class="staff-sample-row">
               <span id="staff-swatch" aria-hidden="true"></span>
-              <button id="sample-staff-color" type="button">Prélever la couleur du tablier</button>
+              <button id="sample-staff-color" type="button">Prélever la couleur</button>
             </div>
             <div class="staff-hsv-grid">
-              <label>Teinte min<input id="staff-h-min" type="number" min="0" max="179"></label>
-              <label>Teinte max<input id="staff-h-max" type="number" min="0" max="179"></label>
-              <label>Saturation min<input id="staff-s-min" type="number" min="0" max="255"></label>
-              <label>Luminosité min<input id="staff-v-min" type="number" min="0" max="255"></label>
+              <label class="field">Teinte min.<input id="staff-h-min" type="number" min="0" max="179"></label>
+              <label class="field">Teinte max.<input id="staff-h-max" type="number" min="0" max="179"></label>
+              <label class="field">Saturation min.<input id="staff-s-min" type="number" min="0" max="255"></label>
+              <label class="field">Luminosité min.<input id="staff-v-min" type="number" min="0" max="255"></label>
             </div>
-            <label>Surface minimale du marqueur (%)<input id="staff-min-ratio" type="number" min="0.1" max="50" step="0.1"></label>
-            <p>Le staff doit porter un tablier ou marqueur stable. Cliquez sur le bouton, puis sur le tissu dans l’image.</p>
-          </fieldset>
-          <fieldset id="entrance-controls"><legend>Zone à dessiner</legend>
-            <button class="zone-button is-active" data-zone="queue_polygon">File d’attente</button>
-            <button class="zone-button" data-zone="transit_polygon">Couloir des passants</button>
-            <button class="zone-button" data-zone="interior_polygon">Zone intérieure</button>
-            <button class="zone-button" data-zone="entry_line">Ligne entrée/sortie</button>
-          </fieldset>
-          <div id="dining-controls" hidden>
-            <label>Table<select id="table-select"></select></label>
-            <label>Capacité<input id="table-capacity" type="number" min="1" max="20" value="4"></label>
-            <fieldset id="table-zone-controls"><legend>Forme à dessiner</legend>
-              <button class="table-zone-button is-active" data-table-zone="display_polygon" type="button">Surface de la table</button>
-              <button class="table-zone-button" data-table-zone="counting_polygon" type="button">Zone clients + chaises</button>
-            </fieldset>
-            <button id="expand-table-zone" type="button">Générer une zone clients élargie</button>
-            <div class="table-state-legend" aria-label="Légende des états de table"><span class="legend-free">Libre</span><span class="legend-ready">Prête</span><span class="legend-occupied">Occupée</span><span class="legend-cleaning">À nettoyer</span></div>
-            <div class="control-actions"><button id="new-table">Nouvelle table</button><button id="load-proposals">Charger YOLO Seg</button></div>
-            <button class="danger-button" id="delete-table">Supprimer la table sélectionnée</button>
+            <label class="field">Surface minimale du marqueur (%)<input id="staff-min-ratio" type="number" min="0.1" max="100" step="0.1"></label>
+          </details>
+
+          <div class="save-row">
+            <button class="button is-primary" id="save-calibration" type="button">Enregistrer la calibration</button>
+            <p id="save-message" role="status"></p>
           </div>
-          <p class="calibration-help">Cliquez autour de la zone. Trois points minimum pour un polygone, deux pour la ligne.</p>
-          <div class="control-actions"><button id="undo-point">Annuler le point</button><button id="clear-zone">Effacer la zone</button></div>
-          <button class="save-button" id="save-calibration">Enregistrer la calibration</button>
-          <p id="save-message" role="status"></p>
-          <hr>
-          <h3>Proposition automatique des tables</h3>
-          <p>Exécutez la proposition YOLO Seg, choisissez « Salle », chargez le brouillon, puis corrigez chaque polygone et capacité :</p>
-          <code class="command">uv run python src/calibration.py propose-tables</code>
-        </div>
-      </aside>
-    </div>
-  </main>
-  <script src="/static/calibration.js"></script>
+        </aside>
+      </div>
+    </main>
+  </div>
+  <script src="/static/shell.js?v=4"></script>
+  <script src="/static/calibration.js?v=4"></script>
 </body>
 </html>

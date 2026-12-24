@@ -1,5 +1,6 @@
 """Focused tests for the FastAPI app and operations dashboard."""
 
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -63,6 +64,23 @@ class AppRoutesTests(unittest.TestCase):
         self.assertIn('id="history-chart"', html)
         self.assertIn('id="settings-dialog"', html)
         self.assertIn("Attente moyenne / groupe", html)
+
+    def test_every_static_file_used_by_the_pages_exists(self):
+        for page in ("index.html", "calibration.html"):
+            html = (FRONTEND_DIR / page).read_text(encoding="utf-8")
+            files = set(re.findall(r'(?:src|href)="/static/([^"?]+)', html))
+            self.assertIn("shell.js", files)
+            for name in files:
+                self.assertTrue((FRONTEND_DIR / name).is_file(), f"{page}: {name}")
+
+    def test_dashboard_has_its_pages_and_team_features(self):
+        html = (FRONTEND_DIR / "index.html").read_text(encoding="utf-8")
+        for page in ("direct", "file", "historique", "modeles"):
+            self.assertIn(f'id="view-{page}"', html)
+            self.assertIn(f'href="#{page}"', html)
+        for element in ("floor-plan", "queue-limit", "detector-body", "forecast-body"):
+            self.assertIn(f'id="{element}"', html)
+        self.assertIn('data-detector="frcnn"', html)
 
     def test_frontend_requests_stream_and_live_status(self):
         script = (FRONTEND_DIR / "app.js").read_text(encoding="utf-8")
