@@ -35,9 +35,8 @@ Caméra entrée ─┘  (files      ├─ GPU ┤
 - Une seule inférence GPU par lot de deux images, un suivi indépendant par caméra.
 - Sources : fichiers vidéo ou flux live (YouTube) avec reconnexion.
 - Toutes les zones se dessinent dans `/calibration` ; les seuils se règlent sur le site.
-- Les nouveaux éléments d'interface (limite de file, bouton de détecteur, zoom sur la file, retour en
-  arrière, historique par jour en heure locale) sont dans `propositions-coequipier-3/` : le dashboard reste la partie du
-  coéquipier 3, qui les intègre.
+- Les éléments d'interface (limite de file, bouton de détecteur, zoom sur la file, retour en arrière,
+  historique par jour en heure locale) sont dans `frontend/`, avec un plan de salle et cinq pages.
 
 ## 3. Ce qui a été réalisé
 
@@ -174,7 +173,7 @@ Test automatique (`tests/test_end_to_end_service.py`, base SQLite réelle) : un 
 l'alerte d'attente excessive s'ouvre, une table non servie déclenche l'alerte de service, la table se
 libère → alerte de nettoyage puis nettoyage en retard, le staff la marque prête → alerte fermée,
 attente estimée à 0, la limite de file la compte disponible ; le groupe s'assoit → file vide, groupe
-enregistré, historique horaire rempli, export CSV identique aux relevés. **149 tests passent.**
+enregistré, historique horaire rempli, export CSV identique aux relevés. **151 tests passent.**
 
 ## 5. Limites connues
 
@@ -208,6 +207,6 @@ Windows, depuis la racine du projet :
 | `COMPARER_SALLE.bat` | enregistre 5 min de salle, passe les mêmes images dans les deux modèles |
 | `COMPTAGE_SALLE.bat` | extrait 30 images de la salle, page de comptage, calcule l'erreur par table |
 | `PREPARER_DEMO.bat` / `RETIRER_DONNEES_DEMO.bat` | ajoute / retire 14 jours d'historique simulé |
-| `uv run python -m pytest -q` | 149 tests |
+| `uv run python -m pytest -q` | 151 tests |
 
 Commandes d'évaluation détaillées : section « Reproduire » de `RAPPORT_MEMBRE2_ENTREE_GPU.md`.

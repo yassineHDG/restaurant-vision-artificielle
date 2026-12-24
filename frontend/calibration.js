@@ -14,6 +14,13 @@
   let activeTableZone = "display_polygon";
   let samplingStaff = false;
   let operationalTableStates = {};
+  let showingDraft = false;   // proposed tables: live states belong to the old ones
+
+  function markChanged() {
+    const badge = document.getElementById("save-state");
+    badge.textContent = "Modifications non enregistrées";
+    badge.dataset.state = "stale";
+  }
 
   function currentCamera() {
     return config.cameras.find(camera => camera.id === cameraSelect.value);
@@ -107,7 +114,7 @@
       255,
       255
     ].map(Math.round);
-    marker.minimum_ratio = Math.max(0.001, Math.min(0.5, number("staff-min-ratio", marker.minimum_ratio * 100) / 100));
+    marker.minimum_ratio = Math.max(0.001, Math.min(1, number("staff-min-ratio", marker.minimum_ratio * 100) / 100));
   }
 
   async function sampleStaffColor(point) {
@@ -122,6 +129,7 @@
       const marker = ensureStaffMarker(currentCamera());
       marker.hsv_lower = [Math.max(0, h - 10), Math.max(40, s - 60), Math.max(40, v - 80)];
       marker.hsv_upper = [Math.min(179, h + 10), 255, 255];
+      markChanged();
       const [b, g, r] = sample.bgr;
       document.getElementById("staff-swatch").style.backgroundColor = `rgb(${r}, ${g}, ${b})`;
       samplingStaff = false;
@@ -157,6 +165,7 @@
   }
 
   function applyOperationalTableStyles() {
+    if (showingDraft) return;
     const stateClasses = [
       "table-state-free",
       "table-state-ready",
@@ -180,7 +189,7 @@
     for (const table of currentCamera().regions.tables) {
       const option = document.createElement("option");
       option.value = table.id;
-      option.textContent = `${table.id} — ${table.capacity} places`;
+      option.textContent = `${table.id} (${table.capacity} places)`;
       tableSelect.appendChild(option);
     }
     const table = ensureTable();
@@ -203,7 +212,7 @@
     if (isDining()) {
       const selected = currentTable();
       for (const table of camera.regions.tables) {
-        const operationalState = operationalTableStates[table.id]?.state || "free";
+        const operationalState = showingDraft ? "proposed" : operationalTableStates[table.id]?.state || "free";
         drawShape(
           table.counting_polygon,
           `table_counting table-state-${operationalState}${table === selected ? " is-selected" : ""}`,
@@ -240,6 +249,7 @@
       currentCamera().regions[activeZone] = [];
     }
     activePoints().push(point);
+    markChanged();
     render();
   });
 
@@ -262,17 +272,19 @@
     renderStaffControls();
   });
   for (const id of ["staff-h-min", "staff-h-max", "staff-s-min", "staff-v-min", "staff-min-ratio"]) {
-    document.getElementById(id).addEventListener("change", updateStaffMarker);
+    document.getElementById(id).addEventListener("change", () => { updateStaffMarker(); markChanged(); });
   }
 
   document.getElementById("undo-point").addEventListener("click", () => {
     activePoints().pop();
+    markChanged();
     render();
   });
   document.getElementById("clear-zone").addEventListener("click", () => {
     if (isDining()) {
       ensureTable()[activeTableZone] = [];
     } else currentCamera().regions[activeZone] = [];
+    markChanged();
     render();
   });
   document.getElementById("expand-table-zone").addEventListener("click", () => {
@@ -282,6 +294,7 @@
       return;
     }
     table.counting_polygon = expandPolygon(table.display_polygon);
+    markChanged();
     selectTableZone("counting_polygon");
     message.textContent = "Zone clients générée. Ajustez-la pour englober toutes les chaises.";
     render();
@@ -289,6 +302,7 @@
   document.getElementById("new-table").addEventListener("click", () => {
     const table = {id: nextTableId(), capacity: 4, counting_polygon: [], display_polygon: []};
     currentCamera().regions.tables.push(table);
+    markChanged();
     selectTableZone("display_polygon");
     render();
     tableSelect.value = table.id;
@@ -303,7 +317,8 @@
       return;
     }
     currentCamera().regions.tables = tables.filter(item => item.id !== table.id);
-    message.textContent = `${table.id} retirée localement. Cliquez sur « Enregistrer la calibration » pour confirmer.`;
+    message.textContent = `${table.id} retirée. Cliquez sur « Enregistrer la calibration » pour confirmer.`;
+    markChanged();
     render();
   });
   tableSelect.addEventListener("change", render);
@@ -311,31 +326,58 @@
     ensureTable().capacity = Math.max(1, Number.parseInt(tableCapacity.value, 10) || 1);
     render();
   }
-  tableCapacity.addEventListener("change", updateTableCapacity);
+  tableCapacity.addEventListener("change", () => { updateTableCapacity(); markChanged(); });
+  function applyProposals(draft) {
+    const dining = config.cameras.find(camera => camera.id === "dining");
+    showingDraft = true;
+    markChanged();
+    dining.regions.tables = draft.tables.map((proposal, index) => ({
+      id: `T-${String(index + 1).padStart(2, "0")}`,
+      capacity: 4,
+      counting_polygon: proposal.counting_polygon || expandPolygon(proposal.polygon),
+      display_polygon: proposal.polygon
+    }));
+    render();   // first: render() may show its own message
+    const author = draft.model_name ? ` par ${draft.model_name}` : "";
+    message.textContent = `${draft.tables.length} table${draft.tables.length > 1 ? "s proposées" : " proposée"}${author}. Corrigez-les puis enregistrez : rien n’est appliqué avant. Rechargez la page pour annuler.`;
+  }
   document.getElementById("load-proposals").addEventListener("click", async () => {
     try {
       const response = await fetch("/api/calibration/table-proposals", {cache: "no-store"});
       const draft = await response.json();
       if (!response.ok) throw new Error(draft.detail || "Brouillon illisible");
-      if (!draft.tables || !draft.tables.length) {
-        throw new Error("Aucune proposition. Exécutez d’abord la commande YOLO Seg.");
-      }
-      const previousCapacities = new Map(
-        currentCamera().regions.tables.map(table => [table.id, table.capacity])
-      );
-      currentCamera().regions.tables = draft.tables.map((proposal, index) => {
-        const id = `T-${String(index + 1).padStart(2, "0")}`;
-        return {
-          id,
-          capacity: previousCapacities.get(id) || 4,
-          counting_polygon: expandPolygon(proposal.polygon),
-          display_polygon: proposal.polygon
-        };
-      });
-      message.textContent = `${draft.tables.length} proposition(s) chargée(s). Vérifiez les polygones et capacités avant d’enregistrer.`;
-      render();
+      if (!draft.tables || !draft.tables.length) throw new Error("Aucun brouillon : lancez d’abord une détection.");
+      applyProposals(draft);
     } catch (error) { message.textContent = error.message; }
   });
+  const detectButtons = [...document.querySelectorAll(".detect-tables")];
+  async function detectTables(model) {
+    detectButtons.forEach(button => { button.disabled = true; });
+    message.textContent = "Détection des tables en cours… La première fois, le modèle se télécharge (150 à 180 Mo).";
+    try {
+      const response = await fetch(`/api/calibration/table-proposals/${model}`, {method: "POST"});
+      const draft = await response.json();
+      if (!response.ok) throw new Error(draft.detail || "Détection impossible");
+      if (!draft.tables.length) throw new Error("Aucune table trouvée. Essayez l’autre modèle ou dessinez-les.");
+      applyProposals(draft);
+    } catch (error) { message.textContent = error.message; }
+    finally { detectButtons.forEach(button => { button.disabled = false; }); }
+  }
+  detectButtons.forEach(button => button.addEventListener("click", () => detectTables(button.dataset.model)));
+
+  // A camera without calibration gets a draft by itself, from the detector used on the site.
+  async function detectOnNewCamera() {
+    const dining = config.cameras.find(camera => camera.id === "dining");
+    if (!dining || (dining.regions.tables.length && !dining.calibration_required)) return;
+    cameraSelect.value = "dining";
+    cameraSelect.dispatchEvent(new Event("change"));
+    let model = "yolo";
+    try {
+      const active = (await fetch("/api/detectors").then(response => response.json())).active;
+      if (active === "frcnn") model = "maskrcnn";   // same family, able to outline tables
+    } catch (_error) { /* YOLO by default */ }
+    detectTables(model);
+  }
   cameraSelect.addEventListener("change", () => {
     samplingStaff = false;
     stream.src = `/api/calibration/frame/${cameraSelect.value}?t=${Date.now()}`;
@@ -358,8 +400,10 @@
       const result = await response.json();
       if (!response.ok) throw new Error(result.detail || "Configuration invalide");
       config = result.config;
-      document.getElementById("save-state").textContent = "Enregistré";
-      message.textContent = "Calibration enregistrée. Redémarrez le backend pour l’appliquer.";
+      const badge = document.getElementById("save-state");
+      badge.textContent = "Enregistré";
+      badge.dataset.state = "running";
+      message.textContent = "Calibration enregistrée. Redémarrez le site pour l’appliquer.";
     } catch (error) { message.textContent = error.message; }
   });
 
@@ -367,6 +411,7 @@
     config = data;
     config.cameras.forEach(camera => { ensureRegions(camera); ensureStaffMarker(camera); });
     render();
+    detectOnNewCamera();
   });
 
   async function refreshOperationalStates() {
